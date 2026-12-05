@@ -1,0 +1,279 @@
+{
+  "base": "http://127.0.0.1:8132",
+  "capturedAt": "2026-12-05T14:48:31.025Z",
+  "scenarios": [
+    {
+      "scenario": "idle-1440x900",
+      "badge": "idle",
+      "stage": {
+        "x": 68,
+        "y": 257.59375,
+        "width": 781.671875,
+        "height": 594.03125,
+        "top": 257.59375,
+        "right": 849.671875,
+        "bottom": 851.625,
+        "left": 68
+      },
+      "viewport": {
+        "x": 69,
+        "y": 300.09375,
+        "width": 779.671875,
+        "height": 487.28125,
+        "top": 300.09375,
+        "right": 848.671875,
+        "bottom": 787.375,
+        "left": 69
+      },
+      "controls": {
+        "x": 69,
+        "y": 787.375,
+        "width": 779.671875,
+        "height": 63.25,
+        "top": 787.375,
+        "right": 848.671875,
+        "bottom": 850.625,
+        "left": 69
+      },
+      "controlsFullyVisible": true,
+      "videoSize": {
+        "w": 0,
+        "h": 0
+      },
+      "horizontalOverflow": false,
+      "docHeight": 1012,
+      "innerHeight": 900,
+      "width": 1440
+    },
+    {
+      "scenario": "idle-390x844",
+      "badge": "idle",
+      "stage": {
+        "x": 16,
+        "y": 286.59375,
+        "width": 358,
+        "height": 375.5,
+        "top": 286.59375,
+        "right": 374,
+        "bottom": 662.09375,
+        "left": 16
+      },
+      "viewport": {
+        "x": 17,
+        "y": 329.09375,
+        "width": 356,
+        "height": 222.5,
+        "top": 329.09375,
+        "right": 373,
+        "bottom": 551.59375,
+        "left": 17
+      },
+      "controls": {
+        "x": 17,
+        "y": 551.59375,
+        "width": 356,
+        "height": 109.5,
+        "top": 551.59375,
+        "right": 373,
+        "bottom": 661.09375,
+        "left": 17
+      },
+      "controlsFullyVisible": true,
+      "videoSize": {
+        "w": 0,
+        "h": 0
+      },
+      "horizontalOverflow": false,
+      "docHeight": 1529,
+      "innerHeight": 844,
+      "width": 390
+    },
+    {
+      "scenario": "synthetic-camera",
+      "badge": "live",
+      "stage": {
+        "x": 68,
+        "y": 257.59375,
+        "width": 781.671875,
+        "height": 594.03125,
+        "top": 257.59375,
+        "right": 849.671875,
+        "bottom": 851.625,
+        "left": 68
+      },
+      "viewport": {
+        "x": 69,
+        "y": 300.09375,
+        "width": 779.671875,
+        "height": 487.28125,
+        "top": 300.09375,
+        "right": 848.671875,
+        "bottom": 787.375,
+        "left": 69
+      },
+      "controls": {
+        "x": 69,
+        "y": 787.375,
+        "width": 779.671875,
+        "height": 63.25,
+        "top": 787.375,
+        "right": 848.671875,
+        "bottom": 850.625,
+        "left": 69
+      },
+      "controlsFullyVisible": true,
+      "videoSize": {
+        "w": 1280,
+        "h": 720
+      },
+      "horizontalOverflow": false,
+      "docHeight": 1012,
+      "innerHeight": 900,
+      "width": 1440,
+      "recognizePosts": 7,
+      "transitions": {
+        "afterPause": "paused",
+        "afterResume": "live",
+        "afterStop": "idle"
+      },
+      "note": "Synthetic video source, not a hand. Proves the state machine and loop only."
+    },
+    {
+      "scenario": "permission-denied",
+      "badge": "denied",
+      "stage": {
+        "x": 68,
+        "y": 257.59375,
+        "width": 781.671875,
+        "height": 594.03125,
+        "top": 257.59375,
+        "right": 849.671875,
+        "bottom": 851.625,
+        "left": 68
+      },
+      "viewport": {
+        "x": 69,
+        "y": 300.09375,
+        "width": 779.671875,
+        "height": 487.28125,
+        "top": 300.09375,
+        "right": 848.671875,
+        "bottom": 787.375,
+        "left": 69
+      },
+      "controls": {
+        "x": 69,
+        "y": 787.375,
+        "width": 779.671875,
+        "height": 63.25,
+        "top": 787.375,
+        "right": 848.671875,
+        "bottom": 850.625,
+        "left": 69
+      },
+      "controlsFullyVisible": true,
+      "videoSize": {
+        "w": 0,
+        "h": 0
+      },
+      "horizontalOverflow": false,
+      "docHeight": 1012,
+      "innerHeight": 900,
+      "width": 1440,
+      "message": "Camera permission was denied. Allow it in the browser, or read an image."
+    },
+    {
+      "scenario": "camera-unavailable",
+      "badge": "unavailable",
+      "stage": {
+        "x": 68,
+        "y": 257.59375,
+        "width": 781.671875,
+        "height": 594.03125,
+        "top": 257.59375,
+        "right": 849.671875,
+        "bottom": 851.625,
+        "left": 68
+      },
+      "viewport": {
+        "x": 69,
+        "y": 300.09375,
+        "width": 779.671875,
+        "height": 487.28125,
+        "top": 300.09375,
+        "right": 848.671875,
+        "bottom": 787.375,
+        "left": 69
+      },
+      "controls": {
+        "x": 69,
+        "y": 787.375,
+        "width": 779.671875,
+        "height": 63.25,
+        "top": 787.375,
+        "right": 848.671875,
+        "bottom": 850.625,
+        "left": 69
+      },
+      "controlsFullyVisible": true,
+      "videoSize": {
+        "w": 0,
+        "h": 0
+      },
+      "horizontalOverflow": false,
+      "docHeight": 1012,
+      "innerHeight": 900,
+      "width": 1440,
+      "message": "This browser exposes no camera. Reading an image works the same way.",
+      "note": "Device absence simulated at getUserMedia because this machine has a camera."
+    },
+    {
+      "scenario": "physical-camera",
+      "badge": "live",
+      "stage": {
+        "x": 68,
+        "y": 257.59375,
+        "width": 781.671875,
+        "height": 594.03125,
+        "top": 257.59375,
+        "right": 849.671875,
+        "bottom": 851.625,
+        "left": 68
+      },
+      "viewport": {
+        "x": 69,
+        "y": 300.09375,
+        "width": 779.671875,
+        "height": 487.28125,
+        "top": 300.09375,
+        "right": 848.671875,
+        "bottom": 787.375,
+        "left": 69
+      },
+      "controls": {
+        "x": 69,
+        "y": 787.375,
+        "width": 779.671875,
+        "height": 63.25,
+        "top": 787.375,
+        "right": 848.671875,
+        "bottom": 850.625,
+        "left": 69
+      },
+      "controlsFullyVisible": true,
+      "videoSize": {
+        "w": 1280,
+        "h": 720
+      },
+      "horizontalOverflow": false,
+      "docHeight": 1036,
+      "innerHeight": 900,
+      "width": 1440,
+      "outcome": "live",
+      "afterStop": "idle",
+      "note": "Real integrated camera. No hand presented, so no recognition claim is made."
+    }
+  ],
+  "consoleErrors": [],
+  "failedRequests": []
+}

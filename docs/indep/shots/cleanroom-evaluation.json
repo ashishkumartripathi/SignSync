@@ -1,0 +1,170 @@
+{
+  "engine": "accsyn-geometry-v1",
+  "version": "0.1.0",
+  "generatedAt": "2026-12-05T14:48:55+00:00",
+  "gitCommit": "d3bddd93e53982888c1779b051794d95e1574734",
+  "environment": {
+    "python": "3.12.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.0.2"
+  },
+  "gates": {
+    "score": 0.85,
+    "margin": 0.06
+  },
+  "vocabulary": [
+    "open_palm",
+    "closed_fist",
+    "thumbs_up",
+    "thumbs_down",
+    "ok_sign",
+    "peace_sign",
+    "pointing_index",
+    "three_fingers",
+    "four_fingers",
+    "i_love_you",
+    "call_me",
+    "l_sign"
+  ],
+  "conformance": {
+    "total": 12,
+    "correct": 12,
+    "accuracy": 1.0,
+    "perShape": {
+      "call_me": {
+        "expected": "call_me",
+        "state": "recognised",
+        "predicted": "call_me",
+        "score": 0.9734,
+        "margin": 0.2,
+        "correct": true
+      },
+      "closed_fist": {
+        "expected": "closed_fist",
+        "state": "recognised",
+        "predicted": "closed_fist",
+        "score": 1.0,
+        "margin": 0.16,
+        "correct": true
+      },
+      "four_fingers": {
+        "expected": "four_fingers",
+        "state": "recognised",
+        "predicted": "four_fingers",
+        "score": 0.9758,
+        "margin": 0.1758,
+        "correct": true
+      },
+      "i_love_you": {
+        "expected": "i_love_you",
+        "state": "recognised",
+        "predicted": "i_love_you",
+        "score": 0.9734,
+        "margin": 0.2,
+        "correct": true
+      },
+      "l_sign": {
+        "expected": "l_sign",
+        "state": "recognised",
+        "predicted": "l_sign",
+        "score": 0.8855,
+        "margin": 0.0855,
+        "correct": true
+      },
+      "ok_sign": {
+        "expected": "ok_sign",
+        "state": "recognised",
+        "predicted": "ok_sign",
+        "score": 0.9704,
+        "margin": 0.1829,
+        "correct": true
+      },
+      "open_palm": {
+        "expected": "open_palm",
+        "state": "recognised",
+        "predicted": "open_palm",
+        "score": 0.975,
+        "margin": 0.272,
+        "correct": true
+      },
+      "peace_sign": {
+        "expected": "peace_sign",
+        "state": "recognised",
+        "predicted": "peace_sign",
+        "score": 1.0,
+        "margin": 0.1667,
+        "correct": true
+      },
+      "pointing_index": {
+        "expected": "pointing_index",
+        "state": "recognised",
+        "predicted": "pointing_index",
+        "score": 1.0,
+        "margin": 0.1667,
+        "correct": true
+      },
+      "three_fingers": {
+        "expected": "three_fingers",
+        "state": "recognised",
+        "predicted": "three_fingers",
+        "score": 1.0,
+        "margin": 0.1667,
+        "correct": true
+      },
+      "thumbs_down": {
+        "expected": "thumbs_down",
+        "state": "recognised",
+        "predicted": "thumbs_down",
+        "score": 0.985,
+        "margin": 0.1975,
+        "correct": true
+      },
+      "thumbs_up": {
+        "expected": "thumbs_up",
+        "state": "recognised",
+        "predicted": "thumbs_up",
+        "score": 1.0,
+        "margin": 0.2,
+        "correct": true
+      }
+    }
+  },
+  "invariance": {
+    "total": 60,
+    "passed": 60,
+    "rate": 1.0,
+    "failures": []
+  },
+  "rejection": {
+    "randomClouds": {
+      "total": 20,
+      "refused": 20
+    },
+    "collapsedHand": {
+      "state": "unknown",
+      "refused": true
+    }
+  },
+  "latency": {
+    "classify": {
+      "n": 300,
+      "p50Ms": 0.153,
+      "p95Ms": 0.187,
+      "meanMs": 0.156,
+      "maxMs": 0.286
+    },
+    "detect": {
+      "n": 30,
+      "p50Ms": 78.66,
+      "p95Ms": 87.721,
+      "frame": "640x480 blank",
+      "handDetected": false,
+      "note": "Detector pass on a blank frame; it bounds detector cost but does not include a hand to find."
+    }
+  },
+  "realPhotoAccuracy": {
+    "status": "not measured",
+    "why": "no labelled image set was supplied",
+    "howToMeasure": "python tools/evaluate.py --images <folder with <label>/<image>>"
+  }
+}

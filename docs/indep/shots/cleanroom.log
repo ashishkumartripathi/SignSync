@@ -1,0 +1,31 @@
+[20:16:54] ROOT C:\Users\ashis\AppData\Local\Temp\accsyn-clean-20261205-201654
+[20:16:54] PWSH 7.6.6
+[20:16:54] NODE v22.23.2
+[20:16:56] NPM 10.9.8
+[20:16:56] PYTHON Python 3.12.2
+[20:16:56] STEP clone
+[20:16:59] CLONE EXIT 0
+[20:16:59] HEAD d3bddd93e53982888c1779b051794d95e1574734
+[20:17:02] STATUS 0 modified
+[20:17:02] STEP venv
+[20:17:14] VENV EXIT 0
+[20:17:28] PIP UPGRADE EXIT 0
+[20:17:28] STEP pip install -r
+[20:18:40] PIP INSTALL EXIT 0
+[20:18:41] PIP FREEZE COUNT 46
+[20:18:41] STEP npm ci
+[20:18:43] NPM CI EXIT 0
+[20:18:43] STEP npm run build
+[20:18:44] BUILD EXIT 0
+[20:18:44] STEP frontend tests
+[20:18:44] FRONTEND TEST EXIT 0
+[20:18:44] STEP backend tests
+[20:18:55] PYTEST EXIT 0
+[20:18:55] TESTCOUNTS tests=141 failures=0 errors=0 skipped=0
+[20:18:55] STEP evaluation
+[20:19:02] EVAL EXIT 0
+[20:19:02] STEP server start
+[20:19:05] SERVER READY True
+[20:19:06] PROBE EXIT 0
+[20:19:06] HEALTH {"status":"ok","version":"0.1.0","api":"/api/v2","engine":"accsyn-geometry-v1","schemaVersion":3,"uptimeSeconds":2.4}
+[20:19:06] DONE C:\Users\ashis\AppData\Local\Temp\accsyn-clean-20261205-201654
