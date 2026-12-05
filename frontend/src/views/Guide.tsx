@@ -9,7 +9,7 @@ const STEPS = [
 ] as const
 
 const EVIDENCE = [
-  ['Latency, hand present', 'p50 175 ms · p95 217 ms', '26 real photographs, warm-up excluded'],
+  ['Latency, hand present', 'p50 175.1 ms · p95 216.8 ms', 'n = 26 photographs, warm-up excluded · docs/mission04_raw/latency_probe.json'],
   ['Detector miss', '3 of 26', '11.5% of real hands produced no landmarks'],
   ['Geometric rules', '22 synthetic tests', 'Synthetic poses only — not human validation'],
   ['Inherited CNN', '3.85% top-1', '1 of 26 classes; 0 of 5 on real images. Quarantined'],
