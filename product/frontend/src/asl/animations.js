@@ -10,9 +10,12 @@
  * (a wave, a chest circle, a two-tap).
  */
 
-import { POSES, pose } from './poses.js'
+import { POSES, ease, merge, mix } from './poses.js'
 
-const base = (name, over = {}) => ({ ...POSES[name], ...pose(over) })
+// Only the keys a keyframe actually overrides may change. Spreading a fresh
+// `pose(over)` over the named pose used to reset curl and spread to zero, so
+// every animated sign played with a flat hand whatever handshape it named.
+const base = (name, over = {}) => merge(POSES[name], over || {})
 
 /** Shorthand: keyframe at t (0..1) with a pose. */
 const key = (t, name, over) => ({ t, pose: base(name, over || {}) })
@@ -298,24 +301,12 @@ export function sample(animation, side, t) {
     if (time >= a.t && time <= b.t) {
       const span = b.t - a.t || 1
       const local = (time - a.t) / span
-      return mixPose(a.pose, b.pose, local)
+      // Ease each segment rather than lerping it: a linear ramp starts and stops
+      // at full speed, which is what makes keyframed motion look mechanical.
+      // `ease` is exact at 0 and 1, so keyframes are reproduced unchanged.
+      return mix(a.pose, b.pose, ease(local))
     }
   }
   return track[track.length - 1].pose
 }
 
-function mixPose(a, b, t) {
-  const out = pose()
-  for (let i = 0; i < 4; i += 1) {
-    out.curl[i] = a.curl[i] + (b.curl[i] - a.curl[i]) * t
-    out.spread[i] = a.spread[i] + (b.spread[i] - a.spread[i]) * t
-  }
-  out.thumbCurl = a.thumbCurl + (b.thumbCurl - a.thumbCurl) * t
-  out.thumbOpp = a.thumbOpp + (b.thumbOpp - a.thumbOpp) * t
-  out.thumbSpread = a.thumbSpread + (b.thumbSpread - a.thumbSpread) * t
-  for (let i = 0; i < 3; i += 1) {
-    out.wrist[i] = a.wrist[i] + (b.wrist[i] - a.wrist[i]) * t
-    out.pos[i] = a.pos[i] + (b.pos[i] - a.pos[i]) * t
-  }
-  return out
-}

@@ -1,0 +1,214 @@
+{
+  "generatedAt": "2026-12-05T19:17:13.078Z",
+  "base": "http://127.0.0.1:8137",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "views": {
+    "front": {
+      "file": "docs\\indep\\shots\\asl\\v1\\open-palm-front-1440.png",
+      "bytes": 167854
+    },
+    "threeQuarter": {
+      "file": "docs\\indep\\shots\\asl\\v1\\open-palm-threequarter-1440.png",
+      "bytes": 168260
+    },
+    "side": {
+      "file": "docs\\indep\\shots\\asl\\v1\\open-palm-side-1440.png",
+      "bytes": 166937
+    },
+    "back": {
+      "file": "docs\\indep\\shots\\asl\\v1\\open-palm-back-1440.png",
+      "bytes": 167644
+    }
+  },
+  "poses": [
+    {
+      "id": "open-palm",
+      "label": "Hello",
+      "seek": null,
+      "note": "Open palm (HELLO start pose)",
+      "file": "docs\\indep\\shots\\asl\\v1\\open-palm-1440.png",
+      "bytes": 167854
+    },
+    {
+      "id": "closed-fist",
+      "label": "Yes",
+      "seek": null,
+      "drag": 130,
+      "note": "Closed fist (S hand), viewed from the side so the curl is legible",
+      "file": "docs\\indep\\shots\\asl\\v1\\closed-fist-1440.png",
+      "bytes": 169009
+    },
+    {
+      "id": "c-hand",
+      "label": "Drink",
+      "seek": null,
+      "note": "C hand (DRINK)",
+      "file": "docs\\indep\\shots\\asl\\v1\\c-hand-1440.png",
+      "bytes": 167911
+    },
+    {
+      "id": "o-hand",
+      "label": "More",
+      "seek": null,
+      "note": "Flat O (MORE)",
+      "file": "docs\\indep\\shots\\asl\\v1\\o-hand-1440.png",
+      "bytes": 173870
+    },
+    {
+      "id": "ily",
+      "label": "I Love You",
+      "seek": null,
+      "note": "I LOVE YOU (static)",
+      "file": "docs\\indep\\shots\\asl\\v1\\ily-1440.png",
+      "bytes": 168943
+    },
+    {
+      "id": "h-hand",
+      "label": "My Name Is",
+      "seek": null,
+      "note": "H hand (NAME)",
+      "file": "docs\\indep\\shots\\asl\\v1\\h-hand-1440.png",
+      "bytes": 178825
+    },
+    {
+      "id": "stop",
+      "label": "Stop",
+      "seek": 0.5,
+      "note": "Two-handed STOP, mid-sequence",
+      "file": "docs\\indep\\shots\\asl\\v1\\stop-1440.png",
+      "bytes": 178910
+    },
+    {
+      "id": "help",
+      "label": "Help",
+      "seek": 0.5,
+      "note": "Two-handed HELP, mid-sequence",
+      "file": "docs\\indep\\shots\\asl\\v1\\help-1440.png",
+      "bytes": 173005
+    }
+  ],
+  "lifecycle": {
+    "cycles": 5,
+    "drawsWhileUnmounted": [
+      30225,
+      30225
+    ],
+    "contextsCreated": 6,
+    "contextsReleased": 0,
+    "liveResources": {
+      "texture": 24,
+      "buffer": 0,
+      "program": 6
+    },
+    "liveBuffersAfterFirstMount": 246,
+    "canvasesLeftInDom": 0
+  },
+  "consoleErrors": [],
+  "checks": [
+    {
+      "name": "3D viewer reaches ready state",
+      "pass": true
+    },
+    {
+      "name": "scene renders frames",
+      "pass": true
+    },
+    {
+      "name": "all 19 catalogue entries listed",
+      "pass": true,
+      "detail": "19 items"
+    },
+    {
+      "name": "every catalogue entry loads its pose",
+      "pass": true,
+      "detail": "19/19"
+    },
+    {
+      "name": "selection starts paused",
+      "pass": true,
+      "detail": "Play"
+    },
+    {
+      "name": "playback advances the timeline",
+      "pass": true,
+      "detail": "0 → 111"
+    },
+    {
+      "name": "pause holds position",
+      "pass": true,
+      "detail": "111 → 111"
+    },
+    {
+      "name": "scrubbing visits every position",
+      "pass": true,
+      "detail": "0…1000"
+    },
+    {
+      "name": "replay restarts from the beginning",
+      "pass": true,
+      "detail": "56"
+    },
+    {
+      "name": "mobile 390px layout has no horizontal overflow",
+      "pass": true,
+      "detail": "334×268"
+    },
+    {
+      "name": "mobile 430px layout has no horizontal overflow",
+      "pass": true,
+      "detail": "374×268"
+    },
+    {
+      "name": "no render loop after unmount",
+      "pass": true,
+      "detail": "30225 → 30225 draws"
+    },
+    {
+      "name": "no canvas left in the DOM",
+      "pass": true,
+      "detail": "0 canvases"
+    },
+    {
+      "name": "every WebGL context is released on unmount",
+      "pass": false,
+      "detail": "0 released of 6 created"
+    },
+    {
+      "name": "no WebGL buffer growth across remounts",
+      "pass": true,
+      "detail": "0 live vs 246 after first mount"
+    },
+    {
+      "name": "no console errors",
+      "pass": true,
+      "detail": "0 errors"
+    },
+    {
+      "name": "canvas has a real drawing buffer",
+      "pass": true,
+      "detail": "796×398"
+    }
+  ],
+  "canvas": {
+    "width": 796,
+    "height": 398
+  },
+  "performance": {
+    "fps": 5.3,
+    "drawCallsPerFrame": 31,
+    "note": "headless Chromium renders through SwiftShader (software), so fps is a floor rather than a GPU figure; draw calls per frame is hardware independent"
+  },
+  "mobile390": {
+    "width": 334,
+    "height": 268,
+    "overflow": false,
+    "stage": 336
+  },
+  "mobile430": {
+    "width": 374,
+    "height": 268,
+    "overflow": false,
+    "stage": 376
+  }
+}

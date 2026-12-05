@@ -28,7 +28,11 @@ const options = {
   sourcemap: dev ? 'inline' : false,
   outdir: path.join(dist, 'assets'),
   entryNames: dev ? '[name]' : '[name].[hash]',
+  chunkNames: dev ? '[name]' : '[name].[hash]',
   assetNames: '[name].[hash]',
+  // The 3D viewer is a dynamic import, so splitting keeps three.js out of the
+  // first download and fetches it only when the Gestures page is opened.
+  splitting: true,
   // .woff2 is emitted as a hashed asset and referenced from the bundled CSS, so
   // the fonts are cache-busted with the stylesheet that uses them.
   loader: { '.css': 'css', '.woff2': 'file' },
@@ -45,21 +49,30 @@ function stamp(html, cssFile, jsFile) {
 
 async function writeIndex(metafile) {
   const outputs = Object.keys(metafile.outputs)
-  const jsFile = path.basename(outputs.find((file) => file.endsWith('.js')))
-  const cssFile = path.basename(outputs.find((file) => file.endsWith('.css')))
+  // With code splitting there are several JS outputs. The entry is the one that
+  // has an entryPoint; the rest are chunks the browser fetches on demand.
+  const scripts = outputs.filter((file) => file.endsWith('.js'))
+  const entry = scripts.find((file) => metafile.outputs[file].entryPoint) || scripts[0]
+  const cssFile = outputs.find((file) => file.endsWith('.css'))
   const template = await readFile(path.join(here, 'index.html'), 'utf8')
-  const html = stamp(template, cssFile, jsFile)
+  const html = stamp(template, path.basename(cssFile), path.basename(entry))
   await writeFile(path.join(dist, 'index.html'), html)
 
   const bytes = await Promise.all(
-    [jsFile, cssFile].map(async (file) => {
-      const body = await readFile(path.join(dist, 'assets', file))
+    [...scripts, cssFile].map(async (file) => {
+      const body = await readFile(path.join(dist, 'assets', path.basename(file)))
       return { file, bytes: body.length, sha256: createHash('sha256').update(body).digest('hex').slice(0, 12) }
     }),
   )
-  for (const item of bytes) {
-    console.log(`  ${item.file}  ${(item.bytes / 1024).toFixed(1)} KiB  sha256:${item.sha256}`)
+  let initial = 0
+  let deferred = 0
+  for (const item of bytes.sort((a, b) => b.bytes - a.bytes)) {
+    const kind = item.file === entry ? 'entry' : item.file === cssFile ? 'css  ' : 'chunk'
+    if (kind === 'entry') initial += item.bytes
+    if (kind === 'chunk') deferred += item.bytes
+    console.log(`  ${kind}  ${path.basename(item.file)}  ${(item.bytes / 1024).toFixed(1)} KiB  sha256:${item.sha256}`)
   }
+  console.log(`  initial JS ${(initial / 1024).toFixed(1)} KiB · deferred JS ${(deferred / 1024).toFixed(1)} KiB`)
 }
 
 if (dev) {

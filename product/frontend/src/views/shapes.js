@@ -10,7 +10,6 @@
 import { CATEGORIES, EXPRESSIONS, LANGUAGE, RECOGNITION, SHAPES, byId, matches, summary } from '../asl/catalogue.js'
 import { animationFor } from '../asl/animations.js'
 import { POSES } from '../asl/poses.js'
-import { createViewer } from '../asl/viewer.js'
 import { handGlyph, icon } from '../icons.js'
 import { el } from '../ui.js'
 
@@ -37,7 +36,19 @@ export function ShapesView() {
   const counts = summary()
 
   // ------------------------------------------------------------- the viewer
+  // The stage and its canvas are created once and re-attached on every
+  // selection, so changing sign never tears down the WebGL context. The viewer
+  // module itself — and with it all of three.js — is imported only when this
+  // page is opened.
   const canvas = el('canvas', { class: 'asl__canvas', 'aria-label': 'Interactive three-dimensional hand model' })
+  const loadingNote = el('span', { class: 'asl__loading' }, 'Loading 3D model…')
+  const stageWrap = el(
+    'div',
+    { class: 'asl__stageWrap', dataset: { state: 'loading' } },
+    canvas,
+    el('span', { class: 'asl__viewportBadge' }, 'Model · not live detection'),
+    loadingNote,
+  )
   const timeline = el('input', {
     class: 'asl__timeline',
     type: 'range',
@@ -45,7 +56,7 @@ export function ShapesView() {
     max: '1000',
     value: '0',
     'aria-label': 'Animation position',
-    oninput: (event) => viewer.seek(Number(event.target.value) / 1000),
+    oninput: (event) => withViewer((instance) => instance.seek(Number(event.target.value) / 1000)),
   })
   const playBtn = el('button', { class: 'btn btn--small', type: 'button' })
   const replayBtn = el('button', { class: 'btn btn--small', type: 'button' }, icon('refresh', { size: 14 }), 'Replay')
@@ -53,20 +64,51 @@ export function ShapesView() {
   const endBtn = el('button', { class: 'btn btn--small btn--quiet', type: 'button' }, 'End pose')
   const motionNote = el('p', { class: 'asl__motion' })
 
-  const viewer = createViewer(canvas, {
-    onTick: ({ t, playing, hasAnimation }) => {
-      timeline.value = String(Math.round(t * 1000))
-      timeline.disabled = !hasAnimation
-      playBtn.replaceChildren(
-        icon(playing ? 'pause' : 'play', { size: 14 }),
-        playing ? 'Pause' : 'Play',
-      )
-      playBtn.disabled = !hasAnimation
-      replayBtn.disabled = !hasAnimation
-      startBtn.disabled = !hasAnimation
-      endBtn.disabled = !hasAnimation
-    },
-  })
+  let viewer = null
+  let disposed = false
+  let pending = null
+
+  function onTick({ t, playing, hasAnimation }) {
+    timeline.value = String(Math.round(t * 1000))
+    timeline.disabled = !hasAnimation
+    playBtn.replaceChildren(
+      icon(playing ? 'pause' : 'play', { size: 14 }),
+      playing ? 'Pause' : 'Play',
+    )
+    playBtn.disabled = !hasAnimation
+    replayBtn.disabled = !hasAnimation
+    startBtn.disabled = !hasAnimation
+    endBtn.disabled = !hasAnimation
+  }
+
+  /** Run a viewer command now, or as soon as the engine has loaded. */
+  function withViewer(command) {
+    if (viewer) command(viewer)
+    else pending = command
+  }
+
+  const ready = import('../asl/viewer.js')
+    .then(({ createViewer }) => {
+      if (disposed) return null
+      const instance = createViewer(canvas, { onTick })
+      viewer = instance
+      stageWrap.dataset.state = 'ready'
+      canvas.dataset.viewer = 'ready'
+      onTick({ t: 0, playing: false, hasAnimation: false })
+      if (pending) {
+        const command = pending
+        pending = null
+        command(instance)
+      }
+      return instance
+    })
+    .catch((error) => {
+      stageWrap.dataset.state = 'error'
+      canvas.dataset.viewer = 'error'
+      loadingNote.textContent = 'The 3D model could not load.'
+      console.error('3D viewer failed to load', error)
+      return null
+    })
 
   // ------------------------------------------------------------------- list
   const list = el('div', { class: 'asl__list', role: 'list' })
@@ -181,15 +223,15 @@ export function ShapesView() {
     renderList()
     renderDetail(entry)
     const animation = animationFor(entry)
-    if (animation) {
-      viewer.setAnimation(animation, entry.hand_count > 1)
-      motionNote.textContent = animation.loop
+    motionNote.textContent = animation
+      ? (animation.loop
         ? 'Loops: the source describes a repeated movement.'
-        : 'Plays once: the source describes a single movement.'
-    } else {
-      viewer.setStatic(POSES[entry.pose] || POSES.flat_open, entry.hand_count > 1)
-      motionNote.textContent = 'Static handshape — there is no movement to play. Rotate the model to inspect it.'
-    }
+        : 'Plays once: the source describes a single movement.')
+      : 'Static handshape — there is no movement to play. Rotate the model to inspect it.'
+    withViewer((instance) => {
+      if (animation) instance.setAnimation(animation, entry.hand_count > 1)
+      else instance.setStatic(POSES[entry.pose] || POSES.flat_open, entry.hand_count > 1)
+    })
   }
 
   function renderDetail(entry) {
@@ -220,9 +262,7 @@ export function ShapesView() {
       el(
         'section',
         { class: 'asl__viewer', 'aria-label': 'Three-dimensional hand model' },
-        el('div', { class: 'asl__stageWrap' }, canvas,
-          el('span', { class: 'asl__viewportBadge' }, 'Model · not live detection'),
-        ),
+        stageWrap,
         el(
           'div',
           { class: 'asl__controls' },
@@ -231,9 +271,9 @@ export function ShapesView() {
           startBtn,
           endBtn,
           el('span', { class: 'asl__spacer' }),
-          el('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => viewer.setView('front') }, 'Front'),
-          el('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => viewer.setView('back') }, 'Back'),
-          el('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => viewer.resetCamera() }, 'Reset'),
+          el('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => withViewer((instance) => instance.setView('front')) }, 'Front'),
+          el('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => withViewer((instance) => instance.setView('back')) }, 'Back'),
+          el('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => withViewer((instance) => instance.resetCamera()) }, 'Reset'),
         ),
         timeline,
         motionNote,
@@ -329,12 +369,11 @@ export function ShapesView() {
   }
 
   playBtn.addEventListener('click', () => {
-    if (viewer.playing) viewer.pause()
-    else viewer.play()
+    withViewer((instance) => (instance.playing ? instance.pause() : instance.play()))
   })
-  replayBtn.addEventListener('click', () => viewer.replay())
-  startBtn.addEventListener('click', () => viewer.seek(0))
-  endBtn.addEventListener('click', () => viewer.seek(1))
+  replayBtn.addEventListener('click', () => withViewer((instance) => instance.replay()))
+  startBtn.addEventListener('click', () => withViewer((instance) => instance.seek(0)))
+  endBtn.addEventListener('click', () => withViewer((instance) => instance.seek(1)))
 
   const element = el(
     'div',
@@ -381,7 +420,11 @@ export function ShapesView() {
   return {
     element,
     dispose() {
-      viewer.dispose()
+      disposed = true
+      pending = null
+      if (viewer) viewer.dispose()
+      else ready.then((instance) => { if (instance) instance.dispose() })
     },
   }
 }
+
