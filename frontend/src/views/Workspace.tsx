@@ -204,7 +204,13 @@ export default function Workspace() {
         <section className="pane" aria-label="Viewfinder">
           <div className="pane-head">
             <span>Viewfinder</span>
-            <span>{source === 'camera' ? (paused ? 'paused' : 'streaming') : 'still'}</span>
+            <span>
+              {source === 'image'
+                ? 'still image'
+                : camera.state === 'active'
+                  ? paused ? 'paused' : 'live'
+                  : camera.state}
+            </span>
           </div>
           <div className="view" ref={viewRef}>
             {source === 'camera' && (
