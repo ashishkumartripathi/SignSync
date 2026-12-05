@@ -119,7 +119,7 @@ degrades to the local font stack if the request fails.
 
 ## 7. Trademarks
 
-"Signary" is a working product name chosen for this project. **No trademark search
+"SignSync" is the product name for this project. **No trademark search
 has been performed and no claim of availability is made.** The name must be cleared
 before any commercial launch. This repository does not use, and does not claim any
 right to, the "Neural Sign Translator" name or branding of the upstream project.

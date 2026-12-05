@@ -57,7 +57,7 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 class Settings:
     """Immutable settings snapshot, built once per process."""
 
-    app_name: str = "Signary API"
+    app_name: str = "SignSync API"
     api_prefix: str = "/api/v1"
     version: str = "1.0.0"
     debug: bool = False

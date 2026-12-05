@@ -1,10 +1,10 @@
-# Signary
+# SignSync
 
 Static handshape recognition with transparent confidence and explicit rejection.
 
-> **Repository:** [SignSync](https://github.com/ashishkumartripathi/SignSync) · **Agent owner:** Accio · **Product name:** Signary is a working codename; final public branding is not approved.
+> **Repository:** [SignSync](https://github.com/ashishkumartripathi/SignSync) · **Agent owner:** Accio · **Product name:** SignSync
 
-Signary runs MediaPipe 21-landmark detection locally over webcam frames or uploaded images, classifies a closed set of static handshapes, and composes confirmed gestures into editable text. It says when it is unsure and refuses to guess rather than naming a gesture at random.
+SignSync runs MediaPipe 21-landmark detection locally over webcam frames or uploaded images, classifies a closed set of static handshapes, and composes confirmed gestures into editable text. It says when it is unsure and refuses to guess rather than naming a gesture at random.
 
 > **Status: pre-release.**
 > - **Active engine (`signary-landmark-core-v1`)**: deterministic anatomical geometry over 21 MediaPipe landmarks, **12 static handshape classes**. It is **not** a trained ML model and **not** calibrated on a human corpus.
@@ -60,6 +60,21 @@ One-command alternative that creates the venv, installs, builds if needed, and s
 
 Default port is `8000`; override with `SIGNARY_PORT`. Dataset Studio is disabled unless the server runs with `SIGNARY_ENABLE_DATA_CAPTURE=true`; on loopback no token is required, remotely a bearer token is mandatory.
 
+### Configuration
+
+The product is SignSync. The environment variables deliberately keep the `SIGNARY_` prefix: they appear in every deployment note and in operators' existing shells, so renaming them is a compatibility change rather than a branding one. Renaming them later requires updating `backend/app/config.py`, the deployment guide, and every operator environment at once.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `SIGNARY_PORT` | `8000` | port used by `backend/run.py` |
+| `SIGNARY_HOST` | `127.0.0.1` | bind address used by `backend/run.py` |
+| `SIGNARY_STATIC_DIR` | `backend/frontend_dist` | built SPA served at `/` |
+| `SIGNARY_ENABLE_DATA_CAPTURE` | `false` | enables Dataset Studio and training routes |
+| `SIGNARY_OPERATOR_TOKEN` | *(empty)* | bearer token required for non-loopback dataset access |
+| `SIGNARY_LOG_LEVEL` | `INFO` | server log level |
+
+The full table, including model paths and inference knobs, is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) §5.
+
 ---
 
 ## Verification
@@ -107,7 +122,7 @@ Fresh results, the test-to-behaviour mapping, and the list of what is **not** ve
 | [BASELINE_RECONCILIATION_REPORT.md](docs/BASELINE_RECONCILIATION_REPORT.md) | how `main` and the Signary branch were reconciled |
 | [DEPLOYMENT.md](docs/DEPLOYMENT.md) | local, dev, and production configuration |
 | [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) | upstream MIT attribution and third-party notices |
-| [BRAND.md](docs/BRAND.md) | identity, palette, typography, voice |
+| [BRAND.md](docs/BRAND.md) | SignSync name, voice, palette, typography, identifier policy |
 | [IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md) | completed phases, blockers, next milestones |
 
 ---
@@ -126,7 +141,7 @@ scripts/    local launch helper
 
 ## Attribution and licence
 
-Derived in part from [`314Harsh/Sign-Language-Translator`](https://github.com/314Harsh/Sign-Language-Translator) (MIT, © 2025 314Harsh), preserved verbatim in `legacy/`. The inherited CNN weights are reused unmodified but are marked unusable after evaluation. Signary's own code is MIT — see [LICENSE](LICENSE) and [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
+Derived in part from [`314Harsh/Sign-Language-Translator`](https://github.com/314Harsh/Sign-Language-Translator) (MIT, © 2025 314Harsh), preserved verbatim in `legacy/`. The inherited CNN weights are reused unmodified but are marked unusable after evaluation. SignSync's own code is MIT — see [LICENSE](LICENSE) and [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
 
 ---
 

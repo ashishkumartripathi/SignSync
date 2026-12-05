@@ -31,7 +31,7 @@ function NotFound() {
         The address may be mistyped, or the page may have moved.
       </p>
       <a href="/" className="btn-primary mt-2">
-        Back to Signary
+        Back to SignSync
       </a>
     </div>
   )

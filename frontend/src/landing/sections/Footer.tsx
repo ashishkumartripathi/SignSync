@@ -72,7 +72,7 @@ export default function Footer() {
 
         <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint">
-            © {new Date().getFullYear()} Signary · a static-gesture recogniser, not a sign-language translator
+            © {new Date().getFullYear()} SignSync · a static-gesture recogniser, not a sign-language translator
           </p>
           <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint">
             Includes MIT-licensed components · see third-party notices

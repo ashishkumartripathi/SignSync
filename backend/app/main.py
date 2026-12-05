@@ -78,7 +78,7 @@ def create_app(settings: Settings | None = None, service: RecognitionService | N
             log.info("signary api stopped")
 
     app = FastAPI(
-        title="Signary API",
+        title="SignSync API",
         version=settings.version,
         description=(
             "Static fingerspelling recognition over a closed, documented vocabulary. "
@@ -200,7 +200,7 @@ def create_app(settings: Settings | None = None, service: RecognitionService | N
     @app.get("/api", include_in_schema=False, tags=["meta"])
     def api_index() -> dict:
         return {
-            "name": "Signary API",
+            "name": "SignSync API",
             "version": settings.version,
             "prefix": settings.api_prefix,
             "docs": "/api/docs",
@@ -276,7 +276,7 @@ def create_app(settings: Settings | None = None, service: RecognitionService | N
         @app.get("/", include_in_schema=False)
         def root_placeholder() -> dict:
             return {
-                "name": "Signary API",
+                "name": "SignSync API",
                 "message": (
                     "API is running. The frontend build was not found at SIGNARY_STATIC_DIR. "
                     "Run 'npm run build' in frontend/ or use the Vite dev server on :5173."

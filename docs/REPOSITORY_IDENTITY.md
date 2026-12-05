@@ -5,7 +5,7 @@
 **Working agent:** Accio
 **Default branch:** `feature/accio-integration`
 **Migration branch:** `feature/sign-main-integration`
-**Product codename in the current codebase:** Signary (not approved as the final public brand)
+**Product name:** SignSync (approved by the owner on 2026-12-05; previous working codename was Signary)
 
 ## Repository boundary
 
@@ -22,7 +22,9 @@ Do not use a report, branch name, commit, test result, or implementation from SI
 
 ## Product identity
 
-The current source tree and documentation use Signary as a working codename. The final public product name has not been approved. Do not silently rename the product, repository, package identifiers, environment variables, or assets. Any final rebrand must be an explicit owner decision followed by a complete reference audit.
+The product name is **SignSync**, matching the repository, approved by the owner on 2026-12-05. The previous codename was Signary; it survives only where it is a historical fact, an internal identifier, or a retained compatibility name.
+
+**Retained compatibility identifiers (deliberately not renamed):** the model ids `signary-landmark-core-v1` / `signary-cnn-v1` / `signary-landmark-ml-*`, the `SIGNARY_*` environment variables, the `signary-frontend` package name, and the `backend/models/` artefact directory names. Renaming them would invalidate the registry digests and break existing deployments. Any future rename needs a migration that updates `registry.json`, the frontend API client, and the deployment documentation together.
 
 The GitHub repository remains SignSync regardless of the eventual product brand unless the owner explicitly authorises a repository rename.
 

@@ -1,4 +1,4 @@
-# ARCHITECTURE — Signary
+# ARCHITECTURE — SignSync
 
 ## 1. Unified Runtime Topology
 

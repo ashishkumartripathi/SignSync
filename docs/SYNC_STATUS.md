@@ -12,7 +12,7 @@ This is the repository synchronisation and provenance record. It must be updated
 | Default branch | `feature/accio-integration` (`9fb1004`, unchanged by this work) |
 | Migration branch | `feature/sign-main-integration` |
 | Remote `main` | Not present in the branch listing |
-| Product codename | Signary (temporary; final public brand not approved) |
+| Product name | SignSync (owner-approved 2026-12-05; codename at migration time was Signary) |
 | Migration source | `ashishkumartripathi/SIGN` — read-only, authorised by issue #2 |
 
 See [REPOSITORY_IDENTITY.md](REPOSITORY_IDENTITY.md) for the ownership and separation rules that apply now.

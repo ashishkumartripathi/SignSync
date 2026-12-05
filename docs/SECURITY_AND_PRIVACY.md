@@ -1,4 +1,4 @@
-# Signary — Security & Privacy Architecture
+# SignSync — Security & Privacy Architecture
 
 Last reconciled: **2026-12-05** against [`backend/app/main.py`](../backend/app/main.py), [`backend/app/routes.py`](../backend/app/routes.py), [`backend/app/dataset_routes.py`](../backend/app/dataset_routes.py), and [`backend/app/dataset/store.py`](../backend/app/dataset/store.py).
 

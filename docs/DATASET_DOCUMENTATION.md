@@ -1,4 +1,4 @@
-# Signary — Dataset & Training Provenance
+# SignSync — Dataset & Training Provenance
 
 Last reconciled: **2026-12-05** against [`backend/app/dataset/store.py`](../backend/app/dataset/store.py), [`backend/training/`](../backend/training), and [`docs/eval_smoke/report.json`](eval_smoke/report.json).
 

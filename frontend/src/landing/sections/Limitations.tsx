@@ -10,7 +10,7 @@ const ITEMS = [
   {
     tag: 'Scope',
     title: 'J and Z are approximations',
-    body: 'In ASL both letters are produced with motion. Signary recognises a static handshape that resembles them, and flags both as low-reliability in the vocabulary rather than pretending otherwise.',
+    body: 'In ASL both letters are produced with motion. SignSync recognises a static handshape that resembles them, and flags both as low-reliability in the vocabulary rather than pretending otherwise.',
   },
   {
     tag: 'Scope',
@@ -40,7 +40,7 @@ const ITEMS = [
   {
     tag: 'Responsibility',
     title: 'Not an assistive or medical device',
-    body: 'Signary is a recognition tool. It is not certified for emergency, medical, legal or safety-critical communication, and it should not be the only channel in those situations.',
+    body: 'SignSync is a recognition tool. It is not certified for emergency, medical, legal or safety-critical communication, and it should not be the only channel in those situations.',
   },
 ]
 

@@ -1,4 +1,4 @@
-# Architecture Decision Records (ADRs) — Signary
+# Architecture Decision Records (ADRs) — SignSync
 
 ## ADR-001: Canonical Product Identity — Signary
 - **Decision**: Standardize on **Signary** (`docs/BRAND.md`) and retire the conflicting **SignScribe** name used on initial `main` (`77031ac`).
@@ -11,6 +11,17 @@
 - **Context**: `main` used Flask (`5000`) while `feature/signary-initial` introduced FastAPI (`8000`) with Pydantic schemas, `EnginePool`, request-id middleware, and generated OpenAPI `/api/docs`.
 - **Rationale**: FastAPI provides declarative schema validation (`extra="forbid"`), non-blocking `asyncio.to_thread` dispatch over a bounded `EnginePool`, and same-origin SPA + `/docs/*.md` serving without duplicate route docs.
 - **Consequences**: Flask dependencies and duplicate app factories were removed; both `uvicorn app.main:app --port 8000` and `python backend/run.py` launch the identical server.
+
+## ADR-002: Product Rename — SignSync
+
+- **Decision**: The product is named **SignSync**, matching the canonical repository. It supersedes ADR-001.
+- **Context**: ADR-001 chose *Signary* from the dictionary sense "a finite inventory of signs". That metaphor described a closed vocabulary, but the shipped engine recognises 12 static handshapes, not a dictionary of signs; the name invited readers to expect sign-language vocabulary the product does not have. The repository was already `SignSync`, so the product and the code carried two different names.
+- **Consequences**:
+  - Product-facing surfaces (UI titles, wordmark, page metadata, API titles, logs, CLI help, current documentation) use **SignSync**.
+  - Internal identifiers keep the old spelling on purpose: model ids `signary-landmark-core-v1`, `signary-cnn-v1`, `signary-landmark-ml-*`; the `SIGNARY_*` environment variables; the `signary-frontend` package name; artefact directory names. These are referenced by `backend/models/registry.json` digests and by deployed environments. Renaming them is a separate migration with its own compatibility plan, not part of this change.
+  - ADR-001 is retained unchanged as the record of the decision that was valid at the time. It is superseded, not rewritten.
+  - Trademark clearance for the new name remains open (`docs/THIRD_PARTY_NOTICES.md` §7).
+
 
 ## ADR-003: Dual-Engine Separation & Active Baseline Selection
 - **Decision**: Keep `landmark_core` (`signary-landmark-core-v1`, deterministic anatomical geometry over 21 MediaPipe landmarks) as the default active engine, keep `landmark_ml` unregistered until locally trained & validated, and mark `signary-cnn-v1` (`asl_cnn`) as `failed_evaluation` / `usable: false`.

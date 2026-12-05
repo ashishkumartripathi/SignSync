@@ -1,4 +1,4 @@
-# Signary — Product Requirements & Baseline Status
+# SignSync — Product Requirements & Baseline Status
 
 Last reconciled: **2026-12-05**. Status reflects verified code and tests on `main`.
 
@@ -6,7 +6,7 @@ Last reconciled: **2026-12-05**. Status reflects verified code and tests on `mai
 
 ## 1. Product Scope
 
-Signary is a **static hand-gesture recognition workstation**, **not** a full sign-language translator:
+SignSync is a **static hand-gesture recognition workstation**, **not** a full sign-language translator:
 - Supports a closed, explicitly documented vocabulary (`12` static communication gestures on the active `landmark_core` engine; extensible via local `landmark_ml` dataset training).
 - Does **not** interpret continuous signing, ASL grammar, non-manual facial markers, spatial syntax, or motion signs (`J`, `Z`).
 

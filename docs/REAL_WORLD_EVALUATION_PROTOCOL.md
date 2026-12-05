@@ -1,4 +1,4 @@
-# Signary — Real-World Evaluation Protocol
+# SignSync — Real-World Evaluation Protocol
 
 Last updated: **2026-12-05**. Implemented by [`backend/training/evaluate_landmarks.py`](../backend/training/evaluate_landmarks.py), [`backend/app/dataset/store.py`](../backend/app/dataset/store.py), and [`backend/training/split_dataset.py`](../backend/training/split_dataset.py).
 

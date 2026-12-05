@@ -1,4 +1,4 @@
-# Signary — Deployment & Operations Guide
+# SignSync — Deployment & Operations Guide
 
 Last reconciled: **2026-12-05**. Canonical server: **FastAPI + Uvicorn on port `8000`**.
 

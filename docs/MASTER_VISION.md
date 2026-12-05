@@ -1,8 +1,8 @@
-# MASTER VISION — Signary
+# MASTER VISION — SignSync
 
 ## Vision
 
-Signary is a local-first web application that recognizes a closed, documented vocabulary of static hand gestures and renders them into editable text with explicit uncertainty feedback.
+SignSync is a local-first web application that recognizes a closed, documented vocabulary of static hand gestures and renders them into editable text with explicit uncertainty feedback.
 
 ## Mission
 
