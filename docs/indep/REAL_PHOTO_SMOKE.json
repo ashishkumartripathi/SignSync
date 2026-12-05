@@ -1,0 +1,207 @@
+{
+  "purpose": "Smoke evidence: does the real detector + classifier pipeline work on real photographs?",
+  "notAValidation": "This is not an accuracy study. It is a handful of public images, and the open-palm rule was adjusted after the first three were rejected, so these images are debugging evidence, not a held-out set.",
+  "method": "Each image was downloaded from Wikimedia Commons, converted to PNG, posted to the live /api/v2/recognize endpoint, and the response recorded verbatim.",
+  "capturedAt": "2026-12-05T13:37:53+00:00",
+  "endpoint": "http://127.0.0.1:8110/api/v2/recognize",
+  "images": [
+    {
+      "title": "File:Goblintrans2.png",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Goblintrans2.png/960px-Goblintrans2.png",
+      "sha256": "ec71556a549d15571656170a0b032821dba6dc03292db22d892321f72e717ec9",
+      "state": "no_hand",
+      "shape": null,
+      "score": null,
+      "margin": null
+    },
+    {
+      "title": "File:Hand Gesture - Open Palm.gif",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Hand_Gesture_-_Open_Palm.gif",
+      "sha256": "2e175abea54ee9ebd50533d0ae3923955e06683bc7940aaa98415565f0fa5d7f",
+      "state": "recognised",
+      "shape": "open_palm",
+      "score": 1.0,
+      "margin": 0.2727
+    },
+    {
+      "title": "File:Hand held Cross opens Palm Sunday Pageant.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Hand_held_Cross_opens_Palm_Sunday_Pageant.jpg/960px-Hand_held_Cross_opens_Palm_Sunday_Pageant.jpg",
+      "sha256": "53533a2ac878c10c2e9305d53342bb5d2c43c70c8ba1943cfa1533141bbaf3df",
+      "state": "no_hand",
+      "shape": null,
+      "score": null,
+      "margin": null
+    },
+    {
+      "title": "File:Marcosticks-Human hand-Wide-open Flat Palm.png",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Marcosticks-Human_hand-Wide-open_Flat_Palm.png/960px-Marcosticks-Human_hand-Wide-open_Flat_Palm.png",
+      "sha256": "96922d4a70377586ead9503f13a461e325ce39ad81cc32976ab04db180140e40",
+      "state": "no_hand",
+      "shape": null,
+      "score": null,
+      "margin": null
+    },
+    {
+      "title": "File:Open Palm of the Left Hand, Fingers.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Open_Palm_of_the_Left_Hand%2C_Fingers.jpg/960px-Open_Palm_of_the_Left_Hand%2C_Fingers.jpg",
+      "sha256": "75667f6be3bd173b0f2b26d82618bab84c6cc414c039a05f7a0a7652225b2f2f",
+      "state": "recognised",
+      "shape": "open_palm",
+      "score": 1.0,
+      "margin": 0.2727
+    },
+    {
+      "title": "File:Palm leaf Hand Fan of Bengal.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/Palm_leaf_Hand_Fan_of_Bengal.jpg",
+      "sha256": "72b69bacbec8d7f29936cbceca680c65f886c5cdbaac7dd2fc0449fa31f4e742",
+      "state": "no_hand",
+      "shape": null,
+      "score": null,
+      "margin": null
+    },
+    {
+      "title": "File:Palm m125 PDA in hand.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Palm_m125_PDA_in_hand.jpg/960px-Palm_m125_PDA_in_hand.jpg",
+      "sha256": "ae6e7991d027a5bfcb3d6085259be25d37c3d19a61af660475adc95cb9a0fd9b",
+      "state": "no_hand",
+      "shape": null,
+      "score": null,
+      "margin": null
+    },
+    {
+      "title": "File:Right Hand Palm.png",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Right_Hand_Palm.png/960px-Right_Hand_Palm.png",
+      "sha256": "89a5f1d939f595b53588d38a3e42cbe5a254d46d552d883ca9bcbaf38a966eb0",
+      "state": "recognised",
+      "shape": "open_palm",
+      "score": 0.9102,
+      "margin": 0.183
+    },
+    {
+      "title": "File:07.14 \u526f\u7e3d\u7d71\u51fa\u5e2d\u300c2020\u300e\u7f8e\u529b\u53f0\u7063\u300f10\u5468\u5e74\u8a18\u8005\u6703\u300d (50110462368).jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/07.14_%E5%89%AF%E7%B8%BD%E7%B5%B1%E5%87%BA%E5%B8%AD%E3%80%8C2020%E3%80%8E%E7%BE%8E%E5%8A%9B%E5%8F%B0%E7%81%A3%E3%80%8F10%E5%91%A8%E5%B9%B4%E8%A8%98%E8%80%85%E6%9C%83%E3%80%8D_%2850110462368%29.jpg/960px-07.14_%E5%89%AF%E7%B8%BD%E7%B5%B1%E5%87%BA%E5%B8%AD%E3%80%8C2020%E3%80%8E%E7%BE%8E%E5%8A%9B%E5%8F%B0%E7%81%A3%E3%80%8F10%E5%91%A8%E5%B9%B4%E8%A8%98%E8%80%85%E6%9C%83%E3%80%8D_%2850110462368%29.jpg",
+      "sha256": "fc3d43ba7b39a64b3d3f3ec89a700758f37734ba3b6b29389f83108aeee6099c",
+      "state": "recognised",
+      "shape": "closed_fist",
+      "score": 1.0,
+      "margin": 0.16
+    },
+    {
+      "title": "File:Gesture fist palm up with thumb and index finger grinding.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Gesture_fist_palm_up_with_thumb_and_index_finger_grinding.jpg",
+      "sha256": "fd5e977b26982be5f0b3a97b0c6a29337db931be735f948f4bb95bc88c28b343",
+      "state": "recognised",
+      "shape": "thumbs_up",
+      "score": 0.9533,
+      "margin": 0.2117
+    },
+    {
+      "title": "File:Gesture hand straight out palm down then curl fingers down.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/34/Gesture_hand_straight_out_palm_down_then_curl_fingers_down.jpg",
+      "sha256": "064b49266996a2b2a8bf33b4ad7735018538f30c975d4fbe6b98050d941604e0",
+      "state": "recognised",
+      "shape": "open_palm",
+      "score": 0.8818,
+      "margin": 0.2691
+    },
+    {
+      "title": "File:Gesture palm up fist with thumb out index out then in.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/be/Gesture_palm_up_fist_with_thumb_out_index_out_then_in.jpg",
+      "sha256": "2dcca4e8b27d37d62437d4de32bdc9a361af3d62eac8331088d7035a4545dcf4",
+      "state": "ambiguous",
+      "shape": null,
+      "score": 0.8532,
+      "margin": 0.0532
+    },
+    {
+      "title": "File:Khutnam Saapa - gesture of making dorsal side of palm - one of the Hakchaang Saapa (Laipou Khutthek) group of gestures of creating human body - in Lai Haraoba classical dance & music ritualistic performances.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Khutnam_Saapa_-_gesture_of_making_dorsal_side_of_palm_-_one_of_the_Hakchaang_Saapa_%28Laipou_Khutthek%29_group_of_gestures_of_creating_human_body_-_in_Lai_Haraoba_classical_dance_%26_music_ritualistic_performances.jpg/960px-thumbnail.jpg",
+      "sha256": "885125268cdd7b0f43f40fa5c7d83bf0cb875caff8b287f7e67024aec8b01de3",
+      "state": "no_hand",
+      "shape": null,
+      "score": null,
+      "margin": null
+    },
+    {
+      "title": "File:Khutpaak Saapa - gesture of making palm - one of the Hakchaang Saapa (Laipou Khutthek) group of gestures of creating human body - in Lai Haraoba classical dance & music ritualistic performances.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Khutpaak_Saapa_-_gesture_of_making_palm_-_one_of_the_Hakchaang_Saapa_%28Laipou_Khutthek%29_group_of_gestures_of_creating_human_body_-_in_Lai_Haraoba_classical_dance_%26_music_ritualistic_performances.jpg/960px-thumbnail.jpg",
+      "sha256": "e24e7354d776605f25eb400e932e282e4a50033fb402f027ae67b7c06b9a41f8",
+      "state": "no_hand",
+      "shape": null,
+      "score": null,
+      "margin": null
+    },
+    {
+      "title": "File:A man's hands, palms down, opened out and spread onto black Wellcome V0029446.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/A_man%27s_hands%2C_palms_down%2C_opened_out_and_spread_onto_black_Wellcome_V0029446.jpg/960px-A_man%27s_hands%2C_palms_down%2C_opened_out_and_spread_onto_black_Wellcome_V0029446.jpg",
+      "sha256": "302a03125c4b981cdc55111af9280e77ff8fdfb9c18422dcbddcc9a6161d9380",
+      "state": "no_hand",
+      "shape": null,
+      "score": null,
+      "margin": null
+    },
+    {
+      "title": "File:Annett Finger.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Annett_Finger.jpg",
+      "sha256": "75d460e2eac623259e7cf5e677a4d9ebdba8109c3f7514eefaecc96282795c9a",
+      "state": "too_far",
+      "shape": null,
+      "score": null,
+      "margin": null
+    },
+    {
+      "title": "File:Blisters on the hand and fingers.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Blisters_on_the_hand_and_fingers.jpg/960px-Blisters_on_the_hand_and_fingers.jpg",
+      "sha256": "7ced3e2e37f803417fbafd9c7345e8629104d2f9591bda409d45ce15412c9371",
+      "state": "recognised",
+      "shape": "open_palm",
+      "score": 0.8204,
+      "margin": 0.2673
+    },
+    {
+      "title": "File:Child shows hand with fingers spread in classroom setting during art activity.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Child_shows_hand_with_fingers_spread_in_classroom_setting_during_art_activity.jpg/960px-Child_shows_hand_with_fingers_spread_in_classroom_setting_during_art_activity.jpg",
+      "sha256": "7b32bc5633d41e6d2584cbc564f7c851efcd2f87b368a75d153977a375b55a19",
+      "state": "recognised",
+      "shape": "open_palm",
+      "score": 0.9608,
+      "margin": 0.2715
+    },
+    {
+      "title": "File:Choosing and spreading each finger.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Choosing_and_spreading_each_finger.jpg/960px-Choosing_and_spreading_each_finger.jpg",
+      "sha256": "55e997d4b3d81a2beeba9f36dcd5c858017a1338f8e44fb1906c418bcfb90903",
+      "state": "recognised",
+      "shape": "four_fingers",
+      "score": 1.0,
+      "margin": 0.2
+    },
+    {
+      "title": "File:Pashto vocabulary card - fingers (gute).jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Pashto_vocabulary_card_-_fingers_%28gute%29.jpg/960px-Pashto_vocabulary_card_-_fingers_%28gute%29.jpg",
+      "sha256": "fc3c6d3f22d438399d5b75f6d318fad7cecf4de8e6f831fece4ea5722087c10f",
+      "state": "recognised",
+      "shape": "open_palm",
+      "score": 0.973,
+      "margin": 0.2719
+    },
+    {
+      "title": "File:Pieter Brueghel the Elder - The Dutch Proverbs - Google Art Project.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Pieter_Brueghel_the_Elder_-_The_Dutch_Proverbs_-_Google_Art_Project.jpg/960px-Pieter_Brueghel_the_Elder_-_The_Dutch_Proverbs_-_Google_Art_Project.jpg",
+      "sha256": "53fe597143552689d44e6f93ddb286e549c488c7dcd3cc90f758dcc538e3fd4a",
+      "state": "no_hand",
+      "shape": null,
+      "score": null,
+      "margin": null
+    },
+    {
+      "title": "File:Right hand with fingers spread PK-T-483, PK-T-1346.tiff",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Right_hand_with_fingers_spread_PK-T-483%2C_PK-T-1346.tiff/lossy-page1-960px-Right_hand_with_fingers_spread_PK-T-483%2C_PK-T-1346.tiff.jpg",
+      "sha256": "56e5b17d8325d3f50c66dd70d17327f37270bddafa3f6d64abe5ded8366d9962",
+      "state": "no_hand",
+      "shape": null,
+      "score": null,
+      "margin": null
+    }
+  ]
+}

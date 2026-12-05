@@ -44,3 +44,22 @@ _source_ref/
 # --- Local scratch ---
 _*.py
 
+# The underscore rule above is meant for scratch scripts, but it also matches
+# every package __init__.py. Re-include those explicitly.
+!__init__.py
+!**/__init__.py
+
+# --- Accio independent product ---
+# The frontend is built from product/frontend/src; the bundle is not source.
+product/frontend/dist/
+product/frontend/node_modules/
+# Runtime state: SQLite database, consented dataset samples, logs.
+product/backend/var/
+*.db
+*.db-wal
+*.db-shm
+# Test and evaluation scratch (regenerate with pytest / tools/evaluate.py).
+baseline.xml
+product-backend.xml
+*.junit.xml
+

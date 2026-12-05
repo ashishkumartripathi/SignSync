@@ -1,0 +1,29 @@
+{
+  "artifacts": [
+    {
+      "file": "hand_landmarker.task",
+      "bytes": 7819105,
+      "sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+      "role": "detector",
+      "description": "MediaPipe Hand Landmarker bundle: locates 21 hand landmarks. It does not classify handshapes.",
+      "vendor": "Google LLC",
+      "licence": "Apache-2.0",
+      "source": "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+      "fetchedWith": "product/backend/tools/fetch_model.py",
+      "verification": "Re-downloaded from the vendor URL and hashed on 2026-12-05; the digest matched the bundled copy byte for byte.",
+      "authoredByThisProject": false,
+      "note": "Third-party binary, not project code. Stored here so the product does not depend on another tree's copy."
+    }
+  ],
+  "classifier": {
+    "id": "accsyn-geometry-v1",
+    "file": "product/backend/accsyn/geometry.py",
+    "trained": false,
+    "calibrated": false,
+    "learnedParameters": "none",
+    "scoreMeaning": "weighted fraction of rule conditions satisfied, in [0, 1]; not a probability and not comparable across engines",
+    "gates": { "score": 0.85, "margin": 0.06 },
+    "tuning": "Thresholds and rule weights were set against the generated conformance suite in accsyn/conformance.py. They were not fitted to a photograph dataset, so no photograph accuracy is implied.",
+    "vocabularySize": 12
+  }
+}

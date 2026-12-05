@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Accio SignSync</title>
+    <meta
+      name="description"
+      content="Read twelve static handshapes from one hand into text. A measurement tool, not a translator."
+    />
+    <meta name="color-scheme" content="dark" />
+    <!--LIKE-->
+    <style>
+      /* Keeps the first paint from flashing white before the bundle lands. */
+      html { background: #0a0c10; color: #e9eef4; }
+      body { margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="#/read">
+          <span class="brand__mark" aria-hidden="true">◧</span>
+          <span>
+            SignSync
+            <small>Accio build</small>
+          </span>
+        </a>
+        <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+        <div class="conn" id="conn" data-state="unknown">
+          <span class="conn__dot" aria-hidden="true"></span>
+          <span>connecting</span>
+        </div>
+      </header>
+
+      <main class="main" id="main" tabindex="-1">
+        <noscript>
+          <div class="empty">
+            This interface needs JavaScript. The API is still reachable at
+            <code>/api/v2/health</code>.
+          </div>
+        </noscript>
+      </main>
+
+      <footer class="footer">
+        <span>Accio SignSync · independent build · MIT</span>
+        <nav aria-label="Resources">
+          <a href="#/method">Method &amp; limits</a>
+          <a href="/api/docs">API</a>
+          <a href="/LICENSE">Licence</a>
+        </nav>
+      </footer>
+    </div>
+    <!--SCRIPT-->
+  </body>
+</html>
