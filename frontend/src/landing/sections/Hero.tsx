@@ -5,9 +5,9 @@ import ApiStatus from '../../components/ApiStatus'
 import HandField from '../HandField'
 
 const FACTS = [
-  '26 letters + space, delete, rest',
-  '21 landmarks per frame',
-  'Runs on open-source models, locally',
+  '12 core geometric gestures · 21 landmarks',
+  'Inherited CNN flagged unusable (3.85%)',
+  'Runs locally · no cloud API',
 ]
 
 export default function Hero() {
@@ -45,7 +45,7 @@ export default function Hero() {
             className="flex items-center gap-3"
           >
             <span className="h-px w-8 bg-line-strong" />
-            <span className="eyebrow">Static fingerspelling · closed vocabulary</span>
+            <span className="eyebrow">Static hand gestures · closed 12-gesture vocabulary</span>
           </motion.div>
 
           <motion.h1
@@ -66,9 +66,9 @@ export default function Hero() {
             transition={{ duration: 0.8, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
             className="mt-6 max-w-[46ch] text-[1.0625rem] leading-relaxed text-ink-soft text-pretty"
           >
-            Signary reads the handshapes of fingerspelling from your camera and turns them into
-            editable text. It shows you its confidence, and it says so when it does not know
-            rather than guessing.
+            Signary reads 12 static hand gestures from 21 MediaPipe landmarks on your camera or
+            uploaded images and turns them into editable text. It exposes its confidence and says
+            when it does not know — and keeps the unverified legacy ASL CNN disabled by default.
           </motion.p>
 
           <motion.div

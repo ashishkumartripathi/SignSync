@@ -54,8 +54,8 @@ Pinned in `backend/requirements.txt`. Licences as declared by each project.
 | tensorflow | Apache-2.0 | Keras runtime (optional at inference) |
 | keras | Apache-2.0 | model loading |
 | h5py | BSD-3-Clause | weight access for the NumPy backend |
-| scikit-learn | BSD-3-Clause | tooling (future landmark baseline) |
-| httpx | BSD-3-Clause | corpus acquisition in tooling |
+| scikit-learn | BSD-3-Clause | group-split & optional `landmark_ml` training pipeline |
+| httpx | BSD-3-Clause | corpus acquisition in tooling & FastAPI `TestClient` transport |
 | pytest | MIT | tests |
 
 `opencv-contrib-python` is pulled in by MediaPipe. It is not imported directly.
@@ -67,7 +67,7 @@ Pinned in `frontend/package.json`.
 | Package | Licence | Role |
 |---|---|---|
 | react, react-dom | MIT | UI |
-| react-router-dom | MIT | routing (`/`, `/app`) |
+| react-router-dom | MIT | routing (`/`, `/app`, `/dataset`) |
 | vite | MIT | build |
 | typescript | Apache-2.0 | types |
 | tailwindcss | MIT | styling |
@@ -95,6 +95,7 @@ removed at the next dependency pass.
 - File: `backend/models/signary-cnn-v1/model.h5`
 - SHA-256: `271becca6c79222a7b4dea08e6bfe5f81a8f8895193cba65ced76abdbc571d5c`
 - Origin: MIT-licensed upstream repository (see §1).
+- **Status:** Flagged `failed_evaluation` (`usable: false`, `3.85%` on external 26-image corpus); kept strictly for diagnostics/traceability and blocked from promotion.
 - **Training data unknown** — the artefact records no dataset or split.
 
 ## 5. Datasets

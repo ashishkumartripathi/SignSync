@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, api } from './api'
-import type { Prediction } from './types'
+import type { Prediction, RecognitionEngineName } from './types'
 
 export interface RecognitionLoopOptions {
   videoRef: React.RefObject<HTMLVideoElement>
   enabled: boolean
+  paused?: boolean
+  engine?: RecognitionEngineName
   /** Target inference rate. 4 Hz is enough for a stability window of 3 frames
    *  (~0.75 s to confirm) while keeping one CPU core cool. */
   fps?: number
   /** Longest edge sent to the server. Larger costs bandwidth, not accuracy:
-   *  the network input is 64x64 and the hand crop is taken server-side. */
+   *  normalized landmarks are resolution-independent for normal framing. */
   maxEdge?: number
   onResult?: (prediction: Prediction) => void
 }
@@ -27,6 +29,8 @@ const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(r
 export function useRecognition({
   videoRef,
   enabled,
+  paused = false,
+  engine = 'landmark_core',
   fps = 4,
   maxEdge = 640,
   onResult,
@@ -40,6 +44,7 @@ export function useRecognition({
   // Kept in refs so the loop body never needs to be re-created mid-flight.
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const generationRef = useRef(0)
   const onResultRef = useRef(onResult)
   onResultRef.current = onResult
   const busyRef = useRef(false)
@@ -66,12 +71,18 @@ export function useRecognition({
   }, [maxEdge, videoRef])
 
   useEffect(() => {
-    if (!enabled) {
+    generationRef.current += 1
+    const myGen = generationRef.current
+
+    if (!enabled || paused) {
       abortRef.current?.abort()
       abortRef.current = null
+      busyRef.current = false
       setIsBusy(false)
-      setPrediction(null)
-      setError(null)
+      if (!enabled) {
+        setPrediction(null)
+        setError(null)
+      }
       return
     }
 
@@ -79,7 +90,7 @@ export function useRecognition({
     const interval = Math.max(120, Math.round(1000 / fps))
 
     const loop = async () => {
-      while (!cancelled) {
+      while (!cancelled && generationRef.current === myGen) {
         const started = performance.now()
 
         // Hidden tab: do not spend CPU or bandwidth on frames nobody sees.
@@ -103,8 +114,12 @@ export function useRecognition({
         const controller = new AbortController()
         abortRef.current = controller
         try {
-          const result = await api.predictFrame(frame, { signal: controller.signal, timeoutMs: 9000 })
-          if (cancelled) break
+          const result = await api.predictFrame(frame, {
+            signal: controller.signal,
+            timeoutMs: 9000,
+            engine,
+          })
+          if (cancelled || generationRef.current !== myGen) break
           failuresRef.current = 0
           setPrediction(result)
           setError(null)
@@ -112,7 +127,7 @@ export function useRecognition({
           setFramesSent((n) => n + 1)
           onResultRef.current?.(result)
         } catch (err) {
-          if (cancelled || (err as DOMException)?.name === 'AbortError') break
+          if (cancelled || generationRef.current !== myGen || (err as DOMException)?.name === 'AbortError') break
           failuresRef.current += 1
           const message =
             err instanceof ApiError
@@ -144,8 +159,9 @@ export function useRecognition({
       cancelled = true
       abortRef.current?.abort()
       abortRef.current = null
+      busyRef.current = false
     }
-  }, [capture, enabled, fps])
+  }, [capture, enabled, paused, engine, fps])
 
   return { prediction, error, latencyMs, framesSent, isBusy }
 }

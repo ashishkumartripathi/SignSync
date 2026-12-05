@@ -1,7 +1,10 @@
 import type {
+  DatasetSummary,
   HealthResponse,
   ModelInfoResponse,
+  ModelRegistryManifest,
   Prediction,
+  RecognitionEngineName,
   VocabularyResponse,
 } from './types'
 
@@ -35,18 +38,25 @@ export class ApiError extends Error {
 interface RequestOptions {
   signal?: AbortSignal
   timeoutMs?: number
+  operatorToken?: string
+  engine?: RecognitionEngineName
 }
 
 async function request<T>(path: string, init: RequestInit, options: RequestOptions = {}): Promise<T> {
-  const { signal, timeoutMs = 15000 } = options
+  const { signal, timeoutMs = 15000, operatorToken } = options
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(new DOMException('timeout', 'TimeoutError')), timeoutMs)
   const onAbort = () => controller.abort(signal?.reason)
   signal?.addEventListener('abort', onAbort, { once: true })
 
+  const headers = new Headers(init.headers)
+  if (operatorToken) {
+    headers.set('Authorization', `Bearer ${operatorToken}`)
+  }
+
   let response: Response
   try {
-    response = await fetch(`${API}${path}`, { ...init, signal: controller.signal })
+    response = await fetch(`${API}${path}`, { ...init, headers, signal: controller.signal })
   } catch (error) {
     if (controller.signal.aborted && signal?.aborted) throw error
     if (controller.signal.aborted) {
@@ -86,11 +96,16 @@ export const api = {
   },
 
   vocabulary(options?: RequestOptions): Promise<VocabularyResponse> {
-    return request<VocabularyResponse>('/gestures', { method: 'GET' }, options)
+    const qs = options?.engine ? `?engine=${encodeURIComponent(options.engine)}` : ''
+    return request<VocabularyResponse>(`/gestures${qs}`, { method: 'GET' }, options)
   },
 
   modelInfo(options?: RequestOptions): Promise<ModelInfoResponse> {
     return request<ModelInfoResponse>('/model/info', { method: 'GET' }, options)
+  },
+
+  models(options?: RequestOptions): Promise<ModelRegistryManifest> {
+    return request<ModelRegistryManifest>('/models', { method: 'GET' }, options)
   },
 
   /** Camera frame: base64 JPEG produced by the capture canvas. */
@@ -100,7 +115,7 @@ export const api = {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image }),
+        body: JSON.stringify({ image, ...(options?.engine ? { engine: options.engine } : {}) }),
       },
       { ...options, timeoutMs: 12000 },
     )
@@ -110,6 +125,67 @@ export const api = {
   predictImage(file: File, options?: RequestOptions): Promise<Prediction> {
     const form = new FormData()
     form.append('file', file, file.name)
+    if (options?.engine) {
+      form.append('engine', options.engine)
+    }
     return request<Prediction>('/predict/image', { method: 'POST', body: form }, { ...options, timeoutMs: 20000 })
+  },
+
+  listDatasets(options?: RequestOptions): Promise<{ datasets: DatasetSummary[] }> {
+    return request<{ datasets: DatasetSummary[] }>('/dataset', { method: 'GET' }, options)
+  },
+
+  saveDatasetSample(
+    payload: {
+      dataset_id: string
+      label: string
+      subject_id: string
+      session_id: string
+      consent_granted: boolean
+      image_base64: string
+    },
+    options?: RequestOptions,
+  ): Promise<{ saved: { sample_id: string; label: string; handedness: string } }> {
+    return request(
+      '/dataset/samples',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      options,
+    )
+  },
+
+  trainDataset(
+    datasetId: string,
+    payload: { min_test_f1?: number; auto_promote?: boolean } = {},
+    options?: RequestOptions,
+  ): Promise<{ validated: boolean; auto_promoted: boolean; metrics: Record<string, unknown> }> {
+    return request(
+      `/dataset/${encodeURIComponent(datasetId)}/train`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      { ...options, timeoutMs: 60000 },
+    )
+  },
+
+  promoteModel(modelId: string, options?: RequestOptions): Promise<void> {
+    return request(`/models/${encodeURIComponent(modelId)}/promote`, { method: 'POST' }, options)
+  },
+
+  rollbackModel(modelFamily = 'landmark_ml', options?: RequestOptions): Promise<void> {
+    return request(
+      '/models/rollback',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model_family: modelFamily }),
+      },
+      options,
+    )
   },
 }

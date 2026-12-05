@@ -1,173 +1,62 @@
-# AI MODEL CARD — Signary CNN v1
+# Signary — AI Model Card & Recognition Audit
 
-**Status: PRE-RELEASE. This model fails its evaluation and must not be presented as a
-working recogniser.** See §3. This card documents a measured failure rather than a
-claimed success, because the alternative would be a product that lies.
+Last reconciled: **2026-12-05** (updated for Mission 03) against [`backend/models/registry.json`](../backend/models/registry.json) and the Signary codebase.
+
+Signary registers and surfaces three recognition engines. Only **`signary-landmark-core-v1`** is active by default; the inherited **`signary-cnn-v1`** model failed external evaluation at chance level (`3.85%`) and is permanently flagged unusable and blocked from promotion.
 
 ---
 
-## 1. Model identity
+## 1. Engine Summary
 
-| Field | Value |
-|---|---|
-| Registry id | `signary-cnn-v1` |
-| Version | 1.0.0 |
-| Display name | Signary CNN v1 (inherited weights, corrected framing) |
-| Origin | Weights inherited unmodified from `github.com/314Harsh/Sign-Language-Translator` (MIT, © 2025 314Harsh) |
-| Artefact | `backend/models/signary-cnn-v1/model.h5` |
-| SHA-256 | `271becca6c79222a7b4dea08e6bfe5f81a8f8895193cba65ced76abdbc571d5c` |
-| Framework | Keras 3.16 / TensorFlow 2.22 (saved under Keras 3.11.3) |
-| Input | 64 × 64 × 3 RGB, scaled to [0, 1], channels-last, batch 1 |
-| Output | 30-way softmax → **29 semantic gestures** (`A` and `A_aug` merged) |
-| Parameters | 807,978 |
+| Engine Key | Registry ID | Type | Active by Default | Vocabulary | Trained ML? | Human Eval Status | Usable? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `landmark_core` | `signary-landmark-core-v1` | Deterministic geometric rules over 21 MediaPipe landmarks | **Yes** (`activeByEngine.landmark_core`) | 12 static gestures | **No** (`trained: false`) | **Not evaluated on human corpus** (`humanCorpusEvaluation: null`; synthetic `120/120` only) | Yes (scope-bound baseline) |
+| `landmark_ml` | `null` (none registered) | scikit-learn pipeline (`extra_trees` / `random_forest` / `rbf_svm`) via [`backend/training/train_landmark.py`](../backend/training/train_landmark.py) | No | Custom local dataset labels | Yes (once trained locally) | Not trained out of the box | Only after operator training passes `min_test_f1` |
+| `asl_cnn` | `signary-cnn-v1` | 2D Keras CNN (`64×64` RGB, 30 logits → 29 classes) inherited from `314Harsh/Sign-Language-Translator` | **No** (`activeByEngine.asl_cnn: null`) | 26 letters (`A`–`Z`) + `del`, `nothing`, `space` | Yes (upstream weights, provenance incomplete) | **FAILED**: `3.85%` top-1 (`1/26`, chance level) in [`docs/eval_smoke/report.json`](eval_smoke/report.json) | **No (`usable: false`, `validated: false`)** |
 
-## 2. Architecture
+---
 
-```
-Input(64,64,3)
-Conv2D(32,3x3,relu,padding=valid) → MaxPool(2,2)     -> 31x31x32
-Conv2D(64,3x3,relu)               → MaxPool(2,2)     -> 14x14x64
-Conv2D(128,3x3,relu)              → MaxPool(2,2)     -> 6x6x128
-Flatten()                                            -> 4608
-Dense(128, relu) → Dropout(0.5)
-Dense(30, softmax)
-```
+## 2. Active Default: `signary-landmark-core-v1` (`landmark_core`)
 
-Two structural properties matter and are the root cause of §3:
+### Architecture & Decision Policy
+1. **Detector**: Google MediaPipe `HandLandmarker` (`IMAGE` mode, [`backend/models/mediapipe/hand_landmarker.task`](../backend/models/mediapipe/hand_landmarker.task)) extracts 21 3D hand landmarks and handedness. Frames with no hand or bounding-box height below `SIGNARY_MIN_HAND_FRACTION` (`0.04`) terminate early (`no_hand`).
+2. **Normalization**: Coordinates are aspect-corrected (`x` and `z` scaled by `width / height` for consistency between widescreen camera frames and portrait uploads), translated to wrist index `0`, and scaled by palm size so classification is invariant to camera distance and 2D position.
+3. **Classifier ([`backend/app/vision/landmark_classifier.py`](../backend/app/vision/landmark_classifier.py))**: Evaluates deterministic anatomical geometry (finger extension ratios, thumb opposition/spread, index-loop/pinch constraints, vertical thumb direction) rather than learned weights.
+4. **OOD & Margin Gates**: `signary-landmark-core-v1` enforces conjunctive heuristic thresholds (`confidenceThreshold: 0.62`, `marginThreshold: 0.14` in `registry.json` and exposed consistently via `/api/v1/model/info`; overrideable within `[0.2, 0.99]` / `[0.0, 0.99]` per frame request without mutating shared classifier state). Output statuses are `recognized`, `uncertain`, `unknown`, `rest`, or `no_hand`.
 
-1. **No global pooling.** `Flatten → Dense(4608×128)` is translation-sensitive: a
-   shifted hand is a numerically different input. There is no mechanism to recover
-   from imperfect framing.
-2. **No normalisation layers.** No BatchNorm, no augmentation during training
-   beyond the (harmful) horizontal flip, so the features are tied tightly to the
-   training distribution.
+### Supported Vocabulary (`CORE_LANDMARK_VOCABULARY`, 12 static gestures)
+- Words (11): `open_palm` (`HELLO`), `closed_fist` (`STOP`), `thumbs_up` (`YES`), `thumbs_down` (`NO`), `ok_sign` (`OK`), `peace_sign` (`PEACE`), `pointing_index` (`ATTENTION`), `three_fingers` (`THREE`), `four_fingers` (`FOUR`), `i_love_you` (`I LOVE YOU`), `call_me` (`CALL`).
+- Control (1): `l_sign` (` ` / space token).
 
-## 3. Measured performance — the failure
+### Verification & Limitations (Important)
+- **Not trained ML, not calibrated**: `trained: false`, `calibrated: false`, `calibratedOn: "uncalibrated_heuristic_thresholds"`. Probability-like confidence values are geometric rule match scores, not calibrated posterior probabilities.
+- **No human-corpus accuracy claim**: The only quantitative check on record is a synthetic perturbation benchmark (`120` synthetic 21-landmark poses across the 12 classes in [`backend/tests/test_vision.py`](../backend/tests/test_vision.py), `1.0` synthetic accuracy, classifier-only median latency `2.61 ms`, p95 `3.495 ms`). Real-world webcam accuracy across diverse signers, skin tones, camera angles, and occlusion has **not** been measured yet.
+- **CPU Latency Profile**: Under [`backend/training/evaluate_landmarks.py`](../backend/training/evaluate_landmarks.py) and live HTTP profiling, pure feature extraction (`p50 = 0.123 ms`) and geometric classification (`p50 = 0.101 ms`) are sub-millisecond, `640×360` empty-frame MediaPipe detection runs in `p50 = 11.84 ms`, and keep-alive `127.0.0.1` HTTP round-trips run at `p50 = 18.63 ms` (`p95 = 44.49 ms`). Previous `>1 s` client timings were traced to two distinct causes: Windows IPv6 `::1` fallback stalls on `localhost` (`2,226 ms` vs `192 ms` on fresh `127.0.0.1`) and slow Keras CNN execution (`928.6 ms` classify latency in `eval_smoke`). Detection with visible hands and large uploads remains slower (~`146 ms` `detectP50` observed in `eval_smoke`).
+- **Scope**: Static single-hand poses only. Continuous signing, ASL grammar, facial expressions, non-manual markers, fingerspelling motion (`J`, `Z`), and two-handed spatial grammar are unsupported.
 
-**Top-1 accuracy: 3.85%** on 26 external corpus images (one per letter).
-Chance for 26 balanced classes is 3.85%. **The model performs at chance.**
+---
 
-That number is not a framing artefact. The pipeline crops to the detected hand
-before classification (§4), and a preprocessing sweep was run to rule out an input
-contract error:
+## 3. Diagnostic / Failed Entry: `signary-cnn-v1` (`asl_cnn`)
 
-| Variant | Crop padding | Correct / 26 |
-|---|---|---|
-| RGB, /255 (shipped contract) | 0.00 / 0.28 / 0.60 | 1 / 1 / 1 |
-| BGR, /255 | 0.00 / 0.28 / 0.60 | 0 / 0 / 0 |
-| RGB, [-1, 1] | 0.00 / 0.28 / 0.60 | 2 / 1 / 0 |
-| BGR, [-1, 1] | 0.00 / 0.28 / 0.60 | 2 / 2 / 2 |
-| RGB, 0–255 raw | 0.00 / 0.28 / 0.60 | 0 / 0 / 0 |
-| RGB, grayscale | 0.00 / 0.28 / 0.60 | 0 / 1 / 0 |
+### Provenance & Integrity
+- **Source**: Inherited unmodified from `github.com/314Harsh/Sign-Language-Translator` (`model.h5`, SHA-256 `271becca6c79222a7b4dea08e6bfe5f81a8f8895193cba65ced76abdbc571d5c`; `labels.json`, SHA-256 `597b2041ffdcf5c1fdae0014592d65f6e75c139482c85efc46e7b8abba37c50a`).
+- **Architecture**: `64×64×3` RGB scaled by `1/255` -> `Conv2D(32)` -> `MaxPool` -> `Conv2D(64)` -> `MaxPool` -> `Conv2D(128)` -> `MaxPool` -> `Flatten` -> `Dense(128)` -> `Dropout(0.5)` -> `Dense(30, softmax)` (`A`, `A_aug`, `B`–`Z`, `del`, `nothing`, `space`; `A_aug` folded into `A`).
 
-No variant recovers signal, so the defect is in the weights, not the framing. The
-predictions are also degenerate in a diagnostic way: they collapse onto a handful
-of classes (J, P, O, F) with very high confidence — 1.000 on some inputs. A trained
-convolutional network that merely transferred poorly would spread its errors; a
-collapsed, overconfident head indicates the saved weights do not correspond to a
-successfully trained classifier for this task.
+### Evaluation Evidence (`docs/eval_smoke/report.json`)
+Evaluated on **26 external images** (`1` per letter `A`–`Z`) from `Marxulia/asl_sign_languages_alphabets_v03`:
+- **Product Top-1 Accuracy**: **`0.0385` (`3.85%`, `1/26` correct)** — indistinguishable from `1/26` chance.
+- **Coverage**: `0.6923` (`18/26` answered, `8/26` rejected).
+- **Top-1 Accuracy When Answered**: `0.0556` (`1/18`).
+- **Macro F1**: `0.0192`.
+- **18-Variant Sweep**: Confirmed chance-level performance across color-order, crop-padding, and preprocessing variations; also documented upstream `RandomFlip("horizontal")` + train/val split leakage risks in the original training script.
 
-The NumPy and Keras backends agree to within 1e-3 on random inputs
-(`backend/tests/test_numpy_cnn.py`), which rules out the inference implementation as
-the cause.
+### Registry Safeguards
+- `backend/models/registry.json` pins `status: "failed_evaluation"`, `usable: false`, `validated: false`, and `activeByEngine.asl_cnn: null`.
+- `ModelRegistry.promote()` raises `RegistryError` if asked to promote any model marked `usable=false`, `validated=false`, or with status in `{"failed_evaluation", "rejected", "deprecated"}`.
+- Querying `?engine=asl_cnn` triggers an explicit warning (`modelWarning`) and `usable: false` in the API response and frontend studio banner.
 
-The same run also measured the **legacy full-frame preprocessing** (whole photograph
-resized to 64×64, argmax, no rejection) for comparison: **7.69%** versus the product
-pipeline's 3.85%. That is 2 correct out of 26 against 1 out of 26.
+---
 
-**This is not evidence that the legacy framing is better.** With n = 26 a one-image
-difference is noise, and the legacy path has no rejection at all — it names a letter
-for every input, including the three frames where no hand was present. It is reported
-because it happened, not because it means anything. A comparison of the two framings
-requires a model with signal; that is part of the v2 evaluation.
+## 4. Optional Local Training: `landmark_ml`
 
-**Conclusion: the inherited weights are unusable. They were not reused on merit;
-they were reused by default, and the default was wrong.**
-
-## 4. What was corrected around the broken model
-
-The framing defect documented in `ENGINEERING_AUDIT.md` §5.1 is real and is fixed in
-the shipped pipeline regardless of which weights are loaded:
-
-1. MediaPipe detects the hand and returns 21 landmarks.
-2. The landmark extent is expanded by 28% and squared, clamped to the frame.
-3. That crop — not the whole photograph — is resized to 64 × 64.
-
-The legacy path resized the entire photograph, so on a 1280×720 webcam frame the
-hand occupied a few dozen pixels. This fix could not be *validated* against v1
-because v1 has no signal to improve; it is implemented, unit-tested for geometry,
-and will be validated against v2.
-
-## 5. Rejection policy
-
-Applied after classification, independent of model quality:
-
-| Gate | Default | Purpose |
-|---|---|---|
-| `confidence_threshold` | 0.55 | Absolute top-1 gate |
-| `margin_threshold` | 0.20 | Top-1 minus top-2 separation |
-| `unknown_floor` | 0.33 | Below this, report `unknown` rather than `uncertain` |
-| `min hand bbox` | 40 px | Crop too small to carry finger detail |
-
-Status vocabulary: `no_hand`, `rest`, `unknown`, `uncertain`, `recognized`. A
-recognised result requires both gates. Thresholds are configurable
-(`SIGNARY_CONFIDENCE_THRESHOLD`, `SIGNARY_MARGIN_THRESHOLD`).
-
-**These thresholds have not been calibrated against real validation data**, because
-there is no model whose score distribution is worth calibrating. `training/calibrate.py`
-is the intended procedure and is not yet run.
-
-Note the honest consequence for v1: because the model is *overconfident and wrong*,
-the confidence gate does not filter its errors. A broken model with sharp softmax
-output passes any threshold. This is exactly why softmax values must not be treated
-as calibrated probabilities.
-
-## 6. Intended use
-
-**Not currently fit for any use.** Intended use once v2 lands:
-
-- Recognising static ASL fingerspelling handshapes from a single frame.
-- Single hand, roughly frontal, well lit.
-- As a communication aid and demonstration tool — not an assistive or medical device.
-
-**Out of scope, permanently:** full sign-language translation, grammar, motion
-(J and Z are recognised as static approximations and flagged low-reliability),
-two-handed signs, non-manual markers, other sign languages' alphabets.
-
-## 7. Datasets
-
-The inherited artefact records **no dataset, no split, no metrics and no training
-date**. `lables.json` implies a 29-class corpus plus an augmented duplicate of `A`,
-consistent with the public Kaggle "ASL Alphabet" collection, but this is inference,
-not evidence.
-
-Evaluation used `Marxulia/asl_sign_languages_alphabets_v03` (10,873 images, 26
-classes) — see `DATASET_DOCUMENTATION.md`. **That corpus declares no licence**, which
-blocks commercial distribution of any weights trained on it until resolved.
-
-## 8. Known limitations
-
-1. Performance at chance (this is the headline).
-2. Static frames only; no temporal model.
-3. One hand; the highest-scoring detection wins.
-4. 64×64 input caps fine detail (M/N, X).
-5. Confidence is a softmax score, not a calibrated probability.
-6. Domain shift: a studio-style training corpus does not represent real rooms.
-
-## 9. Remediation plan (implemented, not completed)
-
-The pipeline is written and ready; it was blocked by API rate limits on the corpus
-mirror (HTTP 429) partway through acquisition, leaving 6 of 26 classes.
-
-1. `training/prepare_corpus.py` — fetch a 26-class corpus in contiguous
-   train/val/test segments (no adjacent-frame leakage).
-2. `training/train_cnn.py` — retrain with BatchNorm and **GlobalAveragePooling**
-   replacing `Flatten`, removing the translation sensitivity in §2.1.
-3. `training/calibrate.py` — sweep thresholds on the validation split.
-4. `training/evaluate.py` — re-measure with the harness that produced §3.
-5. Register as `signary-cnn-v2`; only then flip the registry's `active` pointer.
-   v1 stays in the registry with its measured metrics, so the improvement is
-   auditable rather than asserted.
-
-Deployment of v2 must not happen automatically: the registry is a reviewed file,
-not a build artefact.
+Operators who enable local dataset collection (`SIGNARY_ENABLE_DATA_CAPTURE=true`) can capture consent-granted samples per label (`subject_id`, `session_id`) and run [`backend/training/train_landmark.py`](../backend/training/train_landmark.py) via `POST /api/v1/dataset/{dataset_id}/train`. Candidate scikit-learn pipelines (`extra_trees`, `random_forest`, `rbf_svm`) are split by subject/session groups ([`backend/training/split_dataset.py`](../backend/training/split_dataset.py)) and only registered as validated when `test_macro_f1 >= min_test_f1` (default `0.70`).

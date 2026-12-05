@@ -25,7 +25,7 @@ cleared before commercial launch. See `THIRD_PARTY_NOTICES.md` §7.
 Plain, specific, unhurried. Confident about what the product does; explicit about what
 it does not.
 
-- Say the number. "26 letters plus three controls", not "supports ASL".
+- Say the number. "12 static communication gestures" (on `landmark_core`), not "supports ASL".
 - Name the limitation before the user hits it.
 - No exclamation marks, no "revolutionary", no "seamless".
 - Never imply translation.

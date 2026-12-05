@@ -262,3 +262,174 @@ def public_vocabulary(mapping: dict[str, str] | None = None) -> list[dict]:
     letters = [annotated[f"letter_{c.lower()}"] for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
     controls = [annotated[k] for k in ("space", "del", "nothing")]
     return [g.to_public() for g in letters + controls]
+
+
+# ---------------------------------------------------------------------------
+# Landmark Core deterministic 12-gesture vocabulary (default working baseline)
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True, slots=True)
+class CoreLandmarkGesture:
+    """One deterministic geometric static gesture in the landmark_core baseline."""
+
+    id: str
+    label: str
+    display: str
+    kind: str  # "word" | "control"
+    meaning: str
+    text_token: str
+    hand_configuration: str
+    limitations: str
+
+    def to_public(self) -> dict:
+        return {
+            "id": self.id,
+            "label": self.label,
+            "display": self.display,
+            "kind": self.kind,
+            "meaning": self.meaning,
+            "textToken": self.text_token,
+            "handConfiguration": self.hand_configuration,
+            "limitations": self.limitations,
+            "modelSupport": {
+                "supported": True,
+                "engineType": "deterministic_geometric_rules",
+                "rawClasses": [self.id],
+                "trainSamples": 0,
+                "trainSamplesKnown": True,
+                "note": "Deterministic anatomical geometry rule over 21 MediaPipe landmarks (not a trained ML model).",
+            },
+            "tags": ["landmark_core", "deterministic_rules"],
+        }
+
+
+CORE_LANDMARK_VOCABULARY: Final[tuple[CoreLandmarkGesture, ...]] = (
+    CoreLandmarkGesture(
+        id="open_palm",
+        label="Open Palm",
+        display="HELLO",
+        kind="word",
+        meaning="HELLO",
+        text_token="HELLO",
+        hand_configuration="All five digits extended and comfortably spread, palm facing camera.",
+        limitations="Fingers must be visibly separated; pressed fingers lower spread confidence.",
+    ),
+    CoreLandmarkGesture(
+        id="closed_fist",
+        label="Closed Fist",
+        display="STOP",
+        kind="word",
+        meaning="STOP",
+        text_token="STOP",
+        hand_configuration="Index, middle, ring, and pinky curled into palm; thumb tucked neutrally.",
+        limitations="Extreme side-on angles that hide curled fingertips reduce landmark stability.",
+    ),
+    CoreLandmarkGesture(
+        id="thumbs_up",
+        label="Thumbs Up",
+        display="YES",
+        kind="word",
+        meaning="YES",
+        text_token="YES",
+        hand_configuration="Thumb extended upward above wrist; four fingers curled.",
+        limitations="Orientation-dependent: thumb must point clearly upward in image coordinates.",
+    ),
+    CoreLandmarkGesture(
+        id="thumbs_down",
+        label="Thumbs Down",
+        display="NO",
+        kind="word",
+        meaning="NO",
+        text_token="NO",
+        hand_configuration="Thumb extended downward below wrist; four fingers curled.",
+        limitations="Orientation-dependent: thumb must point clearly downward in image coordinates.",
+    ),
+    CoreLandmarkGesture(
+        id="ok_sign",
+        label="OK Sign",
+        display="OK",
+        kind="word",
+        meaning="OK",
+        text_token="OK",
+        hand_configuration="Thumb tip and index tip pinched together; middle, ring, and pinky extended.",
+        limitations="Requires visible thumb-index tip proximity.",
+    ),
+    CoreLandmarkGesture(
+        id="peace_sign",
+        label="Peace / Two",
+        display="PEACE",
+        kind="word",
+        meaning="PEACE",
+        text_token="PEACE",
+        hand_configuration="Index and middle fingers extended in a V shape; thumb, ring, pinky curled.",
+        limitations="Keeping index and middle pressed together lowers separation score.",
+    ),
+    CoreLandmarkGesture(
+        id="pointing_index",
+        label="Pointing Index",
+        display="ATTENTION",
+        kind="word",
+        meaning="ATTENTION",
+        text_token="ATTENTION",
+        hand_configuration="Index finger extended; thumb, middle, ring, and pinky curled.",
+        limitations="Pointing straight into the lens foreshortens the index finger.",
+    ),
+    CoreLandmarkGesture(
+        id="three_fingers",
+        label="Three Fingers",
+        display="THREE",
+        kind="word",
+        meaning="THREE",
+        text_token="THREE",
+        hand_configuration="Index, middle, and ring extended; thumb and pinky curled.",
+        limitations="Requires thumb tucked to stay distinct from OK Sign.",
+    ),
+    CoreLandmarkGesture(
+        id="four_fingers",
+        label="Four Fingers",
+        display="FOUR",
+        kind="word",
+        meaning="FOUR",
+        text_token="FOUR",
+        hand_configuration="Index, middle, ring, and pinky extended; thumb tucked across palm.",
+        limitations="Thumb must be tucked inward to distinguish from Open Palm.",
+    ),
+    CoreLandmarkGesture(
+        id="i_love_you",
+        label="ILY Sign",
+        display="I LOVE YOU",
+        kind="word",
+        meaning="I LOVE YOU",
+        text_token="I LOVE YOU",
+        hand_configuration="Thumb, index, and pinky extended; middle and ring curled.",
+        limitations="Middle and ring fingers must stay visibly curled.",
+    ),
+    CoreLandmarkGesture(
+        id="call_me",
+        label="Call / Shaka",
+        display="CALL",
+        kind="word",
+        meaning="CALL",
+        text_token="CALL",
+        hand_configuration="Thumb and pinky extended; index, middle, and ring curled.",
+        limitations="Partially curled pinky may overlap with closed fist.",
+    ),
+    CoreLandmarkGesture(
+        id="l_sign",
+        label="L Shape",
+        display=" ",
+        kind="control",
+        meaning="Insert a space",
+        text_token=" ",
+        hand_configuration="Thumb and index extended roughly perpendicular; middle, ring, pinky curled.",
+        limitations="Acts as a word separator when composing phrases.",
+    ),
+)
+
+CORE_LANDMARK_MAP: Final[dict[str, CoreLandmarkGesture]] = {
+    g.id: g for g in CORE_LANDMARK_VOCABULARY
+}
+
+
+def public_core_vocabulary() -> list[dict]:
+    """Return the 12 deterministic landmark_core gestures in canonical order."""
+    return [g.to_public() for g in CORE_LANDMARK_VOCABULARY]

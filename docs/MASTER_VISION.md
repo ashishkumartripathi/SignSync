@@ -2,86 +2,30 @@
 
 ## Vision
 
-Fingerspelling is the part of a signed language that is easiest to produce and
-hardest to read. It fills the gaps — names, acronyms, technical terms — and it is
-where hearing people most often fall out of a conversation.
-
-Signary is a browser-based recogniser for static fingerspelling handshapes. It turns
-a hand into a character, characters into editable text, and states its uncertainty
-instead of hiding it.
+Signary is a local-first web application that recognizes a closed, documented vocabulary of static hand gestures and renders them into editable text with explicit uncertainty feedback.
 
 ## Mission
 
-1. Recognise a **closed, documented vocabulary** of static handshapes reliably enough
-   to be useful.
-2. Be **honest about confidence** — refuse to answer rather than guess.
-3. Run **entirely locally** on open-source components, with no paid API in the
-   recognition path and no uploaded image retained.
-4. Be a **product**, not a demo: one identity, one design system, one API, tests,
-   provenance and documentation.
+1. **Honest recognition over simulated output**: Every webcam frame and uploaded image flows through one computer vision pipeline.
+2. **Clear uncertainty semantics**: Separate `no_hand`, `rest`, `unknown`, and `uncertain` from `recognized` rather than forcing an argmax guess.
+3. **Transparent model status**: Clearly distinguish deterministic geometric rules (`landmark_core`) from trained ML models (`landmark_ml`) and honestly disclose failed artifacts (`signary-cnn-v1` at `3.85%` top-1).
+4. **Local-first privacy**: Zero cloud AI dependencies and zero silent frame retention.
 
-## What this is not
+## Scope & Boundaries
 
-- Not a sign-language translator. No grammar, syntax, spatial reference, non-manual
-  markers or motion. The output is a letter sequence.
-- Not an assistive or medical device, and not certified for emergency use.
-- Not a claim of completeness. 26 letters plus three controls.
+- **In Scope**:
+  - `landmark_core`: 12 deterministic static communication gestures (`HELLO`, `STOP`, `YES`, `NO`, `OK`, `PEACE`, `ATTENTION`, `THREE`, `FOUR`, `I LOVE YOU`, `CALL`, `SPACE`).
+  - `landmark_ml`: Optional locally trained scikit-learn landmark model (unregistered until trained & validated).
+  - `asl_cnn` (`signary-cnn-v1`, diagnostic-only): Inherited 29-class ASL fingerspelling CNN wrapped with MediaPipe hand cropping; currently marked **unusable (`failed_evaluation`, `3.85%` top-1)**.
+  - Operator-gated local dataset capture (`/dataset`) disabled by default (`SIGNARY_ENABLE_DATA_CAPTURE=false`).
+- **Out of Scope**: Full sign-language translation, grammar/syntax, continuous motion signs, facial non-manual markers, two-handed signs, or certified medical/assistive use.
 
-## Target users
+## Success Measures & Current Baseline Status
 
-| User | Need |
-|---|---|
-| Deaf and hard-of-hearing signers | A quick way to render a fingerspelled name as text for someone who cannot read it |
-| Hearing people learning ASL | Feedback on whether their handshape matches the letter, with a visible confidence |
-| Developers and researchers | A clean reference implementation: real inference, measured metrics, honest model card |
-| The project owner | A credible foundation for later commercialisation |
-
-## Scope of the initial product
-
-**In:** static A–Z fingerspelling; single hand; camera and image upload through one
-pipeline; confidence and rejection; editable transcript; session history; a landing
-site that explains the product and its limits.
-
-**Out (deliberately):** motion letters as a temporal model, two-handed signs, word or
-sentence-level translation, other sign languages' alphabets, cloud inference,
-accounts, persistence of user text.
-
-## Product principles
-
-1. **Accessibility before gimmicks.** Every animation has a static fallback and a
-   reduced-motion path.
-2. **Actual recognition before visual simulation.** No scripted result may ever be
-   rendered as a prediction. The original repository violated this; it is a
-   non-negotiable here.
-3. **Reliability before feature count.** A documented 26-letter vocabulary that works
-   beats 100 gestures that half-work.
-4. **Transparency about AI behaviour.** Confidence, margin, alternatives and rejection
-   reasons are all visible.
-5. **Measurable performance.** Claims come from `training/evaluate.py` output, not
-   from optimism.
-
-## Definition of done for the flagship release
-
-- [x] Independent identity, design system, landing site, separate application route
-- [x] Single recognition pipeline serving both camera and upload
-- [x] Rejection semantics with five distinguishable states
-- [x] Versioned API, typed validation, bounded uploads, structured logs
-- [x] Repaired training/evaluation tooling with leakage-resistant splitting
-- [x] Model registry with hash verification and provenance
-- [x] 67 backend tests, 12 frontend tests, clean type check and build
-- [ ] **A model that beats chance** ← current blocker
-- [ ] Browser end-to-end verification on a real webcam
-- [ ] Threshold calibration on validation data
-
-The unchecked boxes are the honest state of the product. `AI_MODEL_CARD.md` §9 and
-`TESTING_REPORT.md` §6 record them.
-
-## Success measures
-
-| Measure | Target | Current |
+| Measure | Target | Current Reconciled State |
 |---|---|---|
-| Top-1 accuracy, held-out corpus | ≥ 85% | 3.85% |
-| False acceptance on hand-free photographs | ≤ 2% | not measured |
-| p95 round-trip latency | ≤ 250 ms | not measured |
-| Rejection correctly reported | 100% of uncertain cases flagged | implemented, uncalibrated |
-| Uptime of health endpoint under load | 100% | not measured |
+| Inherited CNN (`signary-cnn-v1`) top-1 | >= 85% | **3.85% (1/26) — FAILED EVALUATION, UNUSABLE** |
+| Deterministic `landmark_core` synthetic benchmark | >= 95% | **100% (120/120 synthetic poses); human corpus untested** |
+| Live HTTP `detect + classify` latency (CPU) | <= 250 ms p95 | **~1,041–1,175 ms** (MediaPipe 1.3.0 IMAGE graph CPU bound) |
+| Backend + frontend automated tests | 100% pass | **88 backend pytest + 13 frontend Vitest passing** |
+| Live Chrome DevTools + physical webcam E2E | Verified | **Not yet verified in live browser/webcam** |

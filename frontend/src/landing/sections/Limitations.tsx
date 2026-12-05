@@ -19,13 +19,13 @@ const ITEMS = [
   },
   {
     tag: 'Model',
-    title: 'Trained on a studio-style corpus',
-    body: 'The inherited weights came from images of single hands on plain backgrounds. Real rooms, patterned walls, backlighting and partial occlusion all reduce accuracy relative to the measured benchmark.',
+    title: 'Inherited ASL CNN failed evaluation (3.85% top-1)',
+    body: 'The inherited 64 × 64 Keras CNN (signary-cnn-v1) scored 1/26 (chance-level) on an external evaluation corpus across 18 preprocessing variants. It is marked unusable in the registry and blocked from promotion.',
   },
   {
     tag: 'Model',
-    title: '64 × 64 is a hard information ceiling',
-    body: 'The network input is 64 pixels square. Letters that differ by one folded finger — M and N, or the hook in X — sit at the edge of what that resolution can carry.',
+    title: 'Active baseline uses deterministic geometric rules',
+    body: 'The default landmark_core engine classifies 12 static gestures from normalized 21-landmark angles and ratios. It is deterministic geometry—not a trained ML model—and has not yet been evaluated on a large human webcam corpus.',
   },
   {
     tag: 'Model',

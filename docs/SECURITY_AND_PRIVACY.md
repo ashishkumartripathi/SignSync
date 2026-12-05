@@ -1,87 +1,61 @@
-# SECURITY AND PRIVACY
+# Signary — Security & Privacy Architecture
 
-## 1. Privacy posture
+Last reconciled: **2026-12-05** against [`backend/app/main.py`](../backend/app/main.py), [`backend/app/routes.py`](../backend/app/routes.py), [`backend/app/dataset_routes.py`](../backend/app/dataset_routes.py), and [`backend/app/dataset/store.py`](../backend/app/dataset/store.py).
 
-**Images are processed in memory and discarded.** No frame, upload or crop is written
-to disk by the serving path. The only persistence is:
-- model artefacts in `backend/models/`, and
-- the server's own log stream.
+---
 
-**Logs contain metadata, not pixels.** A prediction log line carries status, label,
-confidence, source and timings — never the image, the base64 payload, or the crop.
-`debugPreview` is returned to the client that asked for it and is not logged.
+## 1. Frame Privacy vs. Operator Dataset Capture (Actual Implementation)
 
-**No accounts, no analytics, no third-party calls in the recognition path.** The
-landing page loads Google Fonts (see `THIRD_PARTY_NOTICES.md`); the application and
-API make no outbound request.
+Previous documentation claimed Signary contained no dataset-collection endpoint. That is no longer accurate after merging the dataset capture and training workflow:
 
-**No paid external AI API.** The entire recognition path is local and open-source.
+1. **Zero Retention on Live Inference (`/api/v1/predict/frame`, `/api/v1/predict/image`)**:
+   - Uploaded images and webcam frames are decoded in RAM (`io.BytesIO` -> NumPy array), classified, and discarded immediately upon response completion.
+   - Inference routes never write images, crops, landmarks, or transcript text to `SIGNARY_DATA_DIR` or any database.
+   - Logging emits structured operational metadata only (`request_id`, latency, status), never raw pixel payloads or base64 strings.
 
-### Data collection
+2. **Operator-Gated Local Dataset Capture (`/api/v1/dataset/*`)**:
+   - The routes under `/api/v1/dataset/*`, `POST /api/v1/models/{model_id}/promote`, and `POST /api/v1/models/rollback` **are mounted** in [`backend/app/main.py`](../backend/app/main.py).
+   - **Disabled by default**: `SIGNARY_ENABLE_DATA_CAPTURE` defaults to `false` in [`backend/app/config.py`](../backend/app/config.py). Every protected endpoint rejects requests with **HTTP `403` (`dataset_capture_disabled`)** unless explicitly enabled by the operator.
+   - **Operator boundary (`require_operator_access`)**: When `SIGNARY_ENABLE_DATA_CAPTURE=true`:
+     - If `SIGNARY_OPERATOR_TOKEN` is configured, callers must supply `Authorization: Bearer <token>`, compared via constant-time `hmac.compare_digest`.
+     - If `SIGNARY_OPERATOR_TOKEN` is empty, only loopback client hosts (`127.0.0.1`, `::1`, `localhost`, `testclient`) are permitted.
+   - **Explicit consent enforcement**: `POST /api/v1/dataset/samples` checks `consent_granted === true` server-side before decoding or persisting any bytes; omitting consent returns **HTTP `403` (`consent_required`)**.
 
-There is **no** sample-collection endpoint in this build. `SIGNARY_ENABLE_DATA_CAPTURE`
-exists as a settings flag and defaults to `false`; nothing reads it yet. Adding a
-capture path requires, at minimum: explicit per-session consent in the UI, local-only
-storage, a visible record of what was stored, and a delete control. Shipping the flag
-without the workflow would be worse than not having it.
+---
 
-## 2. Threat model
+## 2. Input Validation & Resource Bounds
 
-| Threat | Control |
-|---|---|
-| Oversized upload → memory exhaustion | `Content-Length` checked before buffering; decoded length re-checked; `MAX_CONTENT_LENGTH` equivalent at 8 MB |
-| Decompression bomb | `Image.MAX_IMAGE_PIXELS` set to the pixel budget; `DecompressionBombError` mapped to `ImageTooLarge` |
-| Code execution via image parser | Pillow only; format allowlisted by magic bytes before decode; animated GIF refused; no `eval`, no subprocess |
-| Path traversal | `/docs/{filename}` rejects separators and leading dots, then resolves and requires containment. SPA catch-all resolves and requires containment. |
-| Error-based information disclosure | Client gets a stable `code` and a generic message. Exception text, paths and stack frames go to logs only. Asserted by `test_internal_error_is_not_leaked`. |
-| Log injection | `X-Request-Id` restricted to `[A-Za-z0-9_-]{8,64}`; anything else replaced |
-| CSRF / cross-origin misuse | CORS allowlist from config (no wildcard); `allow_credentials=False`; both SPA and API share one origin in production |
-| Model substitution | Registry verifies SHA-256 of the weights at startup; mismatch refuses to start |
-| Malicious client disabling rejection | Threshold overrides bounded to `[0.2, 0.99]`; `extra="forbid"` rejects unknown fields |
-| Inference flooding | Bounded engine pool; `inference_busy` 503 instead of an unbounded queue |
-| Debug server exposure | `SIGNARY_DEBUG` defaults false; ASGI server, not `app.run(debug=True)` |
+- **Upload size limits**:
+  - `POST /api/v1/predict/image` (multipart): checked via `Content-Length` pre-guard and buffered read limit (`SIGNARY_MAX_UPLOAD_BYTES`, default `8,388,608` bytes / 8 MiB).
+  - `POST /api/v1/predict/frame` & JSON base64 payloads: capped by `SIGNARY_MAX_BASE64_CHARS` (`12,582,912`) and `SIGNARY_MAX_FRAME_BYTES` (`3,145,728` bytes / 3 MiB).
+- **Decompression-bomb protection**: `decode_rgb` verifies MIME/header validity (`image/jpeg`, `image/png`, `image/webp`) and rejects images exceeding `SIGNARY_MAX_IMAGE_PIXELS` (`24,000,000` pixels).
+- **Strict request schemas**: Pydantic models (`FrameRequest`, `ImageUrlRequest`, `SampleCaptureRequest`, `TrainRequest`, `RollbackRequest`) use `ConfigDict(extra="forbid")`, rejecting unknown fields and bounding `confidenceThreshold` (`[0.2, 0.99]`) and `marginThreshold` (`[0.0, 0.99]`) so clients cannot disable rejection.
+- **Path-traversal defense**: `DatasetStore` validates `dataset_id`, `label`, `subject_id`, and `session_id` against strict safe-slug allowlists (`[A-Za-z0-9_-]`) and verifies resolved target paths stay within `SIGNARY_DATA_DIR`.
 
-### Explicitly *not* addressed
+---
 
-- **No authentication or rate limiting.** This is a local-first tool; it binds to
-  localhost. Exposing it to a network requires a reverse proxy with auth and per-IP
-  rate limits first.
-- **No TLS.** Terminate TLS at a proxy. `getUserMedia` requires a secure context, so
-  a LAN deployment must use HTTPS or the camera will not open.
-- **No audit trail of predictions.** Deliberate: an audit log of what a user signed
-  would be a privacy liability.
+## 3. Model Integrity & Promotion Guardrails
 
-## 3. Upload validation order
+- **SHA-256 verification**: Inherited binary weights (`signary-cnn-v1/model.h5` and `labels.json`) are hash-checked against [`backend/models/registry.json`](../backend/models/registry.json) at load time (`backend/app/model_registry.py`); tampered or mismatched files fail integrity validation.
+- **Evaluation gating**: `signary-cnn-v1` is recorded as `status: "failed_evaluation"`, `usable: false`, `validated: false`. `ModelRegistry.promote()` refuses to activate or promote any unusable or unvalidated model entry.
 
-1. `Content-Length` vs budget (reject early, before buffering).
-2. Magic-byte sniff → MIME. Nothing trusts the client's `Content-Type`.
-3. Allowlist check; animated GIF refused.
-4. Pixel budget enforced through Pillow's bomb guard.
-5. Decode, EXIF-orient, convert to RGB.
-6. Re-check decoded byte length.
+---
 
-Each step has a test. See `TESTING_REPORT.md` §2.
+## 4. HTTP Security Headers & CORS
 
-## 4. Deployment expectations
+[`backend/app/main.py`](../backend/app/main.py) attaches the following middleware safeguards:
+- Default CORS allow-list restricted to local Vite dev origins (`http://localhost:5173`, `http://127.0.0.1:5173`) over `GET` and `POST`.
+- Response headers set on every HTTP response:
+  - `X-Content-Type-Options: nosniff`
+  - `X-Frame-Options: DENY`
+  - `Referrer-Policy: no-referrer`
+  - `Content-Security-Policy` restricting script/connect origins and blocking frame ancestors (`frame-ancestors 'none'`)
+  - `X-Request-ID` correlation identifier
 
-- Bind to `127.0.0.1` by default. `--host 0.0.0.0` is a deliberate operator decision
-  and should be paired with a proxy.
-- Run as an unprivileged user.
-- `SIGNARY_CORS_ORIGINS` should list only the origins that actually serve the SPA.
-- Never commit `.env`. `.gitignore` covers it; `.env.example` documents the keys.
+---
 
-## 5. Dependency and licence risk
+## 5. Known Residual Security Considerations
 
-`THIRD_PARTY_NOTICES.md` records every dependency, model bundle and dataset. One item
-is unresolved and is a **release blocker for commercial use**: the evaluation corpus
-declares no licence (`DATASET_DOCUMENTATION.md` §3).
-
-## 6. Residual risks
-
-1. **A wrong letter is not a security failure but is a harm.** The model currently
-   performs at chance; the product must not be used for real communication until
-   `AI_MODEL_CARD.md` §9 is complete.
-2. **MediaPipe and TensorFlow are large, native-surface dependencies.** They are
-   pinned, but supply-chain review before public deployment is advisable.
-3. **No security review has been performed by an independent party.** This document
-   describes controls designed and tested by the same author.
+1. **Reverse-proxy loopback spoofing if misconfigured**: If an operator sets `SIGNARY_ENABLE_DATA_CAPTURE=true` behind a reverse proxy running on `127.0.0.1` **without** setting `SIGNARY_OPERATOR_TOKEN`, forwarded external requests appear from `127.0.0.1` and would bypass loopback host checking. Production deployments enabling dataset routes **must** configure a high-entropy `SIGNARY_OPERATOR_TOKEN` (or leave `SIGNARY_ENABLE_DATA_CAPTURE=false`).
+2. **Process-local rate limiting**: Inference routes bound worker concurrency via a bounded thread pool (`SIGNARY_INFERENCE_WORKERS=2`, `SIGNARY_INFERENCE_QUEUE_TIMEOUT=5.0`), but there is no distributed/IP rate limiter at the application layer; reverse-proxy rate limiting is recommended for internet-facing deployments.
+3. **Unauthenticated read of `/api/v1/models`**: Model registry public metadata (`GET /api/v1/models`) is readable intentionally for transparency (`failed_evaluation` status visibility), while mutating `/promote` and `/rollback` require operator authorization.

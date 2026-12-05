@@ -170,6 +170,79 @@ def split(source: Path, out: Path, *, train: float, val: float, test: float, see
     return manifest
 
 
+def split_feature_records(
+    records: list[dict],
+    train_ratio: float = 0.7,
+    val_ratio: float = 0.15,
+    test_ratio: float = 0.15,
+    seed: int = 42,
+) -> dict:
+    """Split manifest feature records without leaking same-session/subject samples across splits."""
+    from collections import Counter
+
+    import numpy as np
+    from sklearn.model_selection import GroupShuffleSplit, StratifiedShuffleSplit
+
+    if abs(train_ratio + val_ratio + test_ratio - 1.0) > 1e-6:
+        raise ValueError("Split ratios must sum to 1.0.")
+    if len(records) < 6:
+        raise ValueError("At least 6 records are required to form train/val/test splits.")
+
+    labels = np.array([r["label"] for r in records])
+    groups = np.array(
+        [f"{r.get('subject_id', 'default')}::{r.get('session_id', 's1')}" for r in records]
+    )
+    if len(set(labels.tolist())) < 2:
+        raise ValueError("At least 2 distinct gesture classes are required for training.")
+
+    unique_groups = set(groups.tolist())
+    idx_all = np.arange(len(records))
+
+    if len(unique_groups) >= 3:
+        split_strategy = "group_shuffle_split"
+        gss1 = GroupShuffleSplit(
+            n_splits=1, test_size=(val_ratio + test_ratio), random_state=seed
+        )
+        train_idx, temp_idx = next(gss1.split(idx_all, labels, groups))
+        temp_labels = labels[temp_idx]
+        temp_groups = groups[temp_idx]
+        if len(set(temp_groups.tolist())) >= 2:
+            rel_test = test_ratio / (val_ratio + test_ratio)
+            gss2 = GroupShuffleSplit(n_splits=1, test_size=rel_test, random_state=seed)
+            val_rel, test_rel = next(gss2.split(temp_idx, temp_labels, temp_groups))
+            val_idx = temp_idx[val_rel]
+            test_idx = temp_idx[test_rel]
+        else:
+            sss2 = StratifiedShuffleSplit(n_splits=1, test_size=0.5, random_state=seed)
+            val_rel, test_rel = next(sss2.split(temp_idx, temp_labels))
+            val_idx = temp_idx[val_rel]
+            test_idx = temp_idx[test_rel]
+            split_strategy = "group_plus_stratified_fallback"
+    else:
+        split_strategy = "stratified_sample_fallback_single_group"
+        min_count = min(Counter(labels).values())
+        if min_count < 3:
+            raise ValueError(
+                "Each class needs at least 3 samples for stratified train/val/test splitting."
+            )
+        sss1 = StratifiedShuffleSplit(
+            n_splits=1, test_size=(val_ratio + test_ratio), random_state=seed
+        )
+        train_idx, temp_idx = next(sss1.split(idx_all, labels))
+        rel_test = test_ratio / (val_ratio + test_ratio)
+        sss2 = StratifiedShuffleSplit(n_splits=1, test_size=rel_test, random_state=seed)
+        val_rel, test_rel = next(sss2.split(temp_idx, labels[temp_idx]))
+        val_idx = temp_idx[val_rel]
+        test_idx = temp_idx[test_rel]
+
+    return {
+        "strategy": split_strategy,
+        "train": [records[int(i)] for i in train_idx],
+        "val": [records[int(i)] for i in val_idx],
+        "test": [records[int(i)] for i in test_idx],
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Grouped, duplicate-aware dataset split")
     parser.add_argument("--source", required=True)

@@ -66,10 +66,11 @@ class Settings:
     model_dir: Path = BACKEND_ROOT / "models"
     #: Explicit model id; empty means "whatever registry.json marks as active".
     model_id: str = ""
+    #: Default recognition engine: "landmark_core" | "landmark_ml" | "asl_cnn"
+    default_engine: str = "landmark_core"
     #: Run the CNN through the TFLite interpreter when available.
     prefer_tflite: bool = True
-    #: "auto" | "keras" | "tflite" | "numpy". Auto tries tflite, then keras, then
-    #: the dependency-light NumPy forward pass.
+    #: "auto" | "keras" | "tflite" | "numpy". Auto tries tflite, numpy, then keras.
     inference_backend: str = "auto"
 
     # --- recognition policy ---
@@ -116,9 +117,10 @@ class Settings:
     inference_workers: int = 2
     inference_queue_timeout: float = 5.0
 
-    # --- dataset / training (local only, see SECURITY_AND_PRIVACY.md) ---
+    # --- dataset / training / operator boundary (local only, see docs/SECURITY_AND_PRIVACY.md) ---
     data_dir: Path = BACKEND_ROOT / "data"
     enable_data_capture: bool = False
+    operator_token: str = ""
 
     # --- logging ---
     log_level: str = "INFO"
@@ -144,6 +146,7 @@ def load_settings() -> Settings:
         debug=_env_bool("SIGNARY_DEBUG", False),
         model_dir=Path(_env_str("SIGNARY_MODEL_DIR", str(BACKEND_ROOT / "models"))),
         model_id=_env_str("SIGNARY_MODEL_ID", ""),
+        default_engine=_env_str("SIGNARY_DEFAULT_ENGINE", "landmark_core"),
         prefer_tflite=_env_bool("SIGNARY_PREFER_TFLITE", True),
         inference_backend=_env_str("SIGNARY_INFERENCE_BACKEND", "auto"),
         confidence_threshold=_env_float("SIGNARY_CONFIDENCE_THRESHOLD", 0.55),
@@ -172,6 +175,7 @@ def load_settings() -> Settings:
         inference_queue_timeout=_env_float("SIGNARY_INFERENCE_QUEUE_TIMEOUT", 5.0),
         data_dir=Path(_env_str("SIGNARY_DATA_DIR", str(BACKEND_ROOT / "data"))),
         enable_data_capture=_env_bool("SIGNARY_ENABLE_DATA_CAPTURE", False),
+        operator_token=_env_str("SIGNARY_OPERATOR_TOKEN", ""),
         log_level=_env_str("SIGNARY_LOG_LEVEL", "INFO").upper(),
         log_json=_env_bool("SIGNARY_LOG_JSON", True),
     )

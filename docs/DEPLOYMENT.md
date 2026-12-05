@@ -1,121 +1,112 @@
-# DEPLOYMENT
+# Signary — Deployment & Operations Guide
 
-## Prerequisites
+Last reconciled: **2026-12-05**. Canonical server: **FastAPI + Uvicorn on port `8000`**.
 
-- Windows 10/11, macOS 14+, or Linux (x86-64)
-- Python 3.11–3.12
-- Node.js 20+ and npm 10+ (build only; not needed at runtime)
+---
 
-## 1. Backend
+## 1. Prerequisites
 
+- Python **3.12** (project tested with `.venv` containing `fastapi==0.165.1`, `uvicorn==0.55.0`, `mediapipe==1.3.0`, `tensorflow==2.22.0`, `scikit-learn==1.9.1`, `numpy==2.0.2`).
+- Node.js **20+** & npm (only needed when rebuilding [`frontend/`](../frontend/) into [`backend/frontend_dist/`](../backend/frontend_dist/)).
+- MediaPipe landmarker model at [`backend/models/mediapipe/hand_landmarker.task`](../backend/models/mediapipe/hand_landmarker.task).
+
+---
+
+## 2. Quick Start (Windows PowerShell)
+
+```powershell
+# Creates .venv if missing, installs requirements, builds frontend if absent, starts Uvicorn on :8000
+.\scripts\run.ps1
+
+# Optional flags:
+.\scripts\run.ps1 -Port 8100 -Rebuild
+```
+
+---
+
+## 3. Manual Setup & Execution
+
+### Backend Setup & Run
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-```
 
-TensorFlow is the largest dependency (~600 MB). It is **optional at inference**: if
-it is absent, the classifier falls back to the NumPy backend, which runs the same
-weights (`ARCHITECTURE.md` §6).
-
-## 2. Frontend
-
-```powershell
-cd frontend
-npm ci            # or: npm install
-npm run build     # emits ../backend/frontend_dist
-```
-
-`npm run build` runs `tsc -b` first, so a type error fails the build.
-
-## 3. Run
-
-```powershell
-cd backend
+# Start Option A (direct Uvicorn from backend/)
+Push-Location backend
 ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+Pop-Location
+
+# Start Option B (Python launcher from repo root; honors SIGNARY_HOST and SIGNARY_PORT)
+.\.venv\Scripts\python.exe backend\run.py
 ```
 
-Open **http://localhost:8000**. The landing page is served at `/`, the application at
-`/app`, API docs at `/api/docs`.
+### Frontend Build & Dev Server
+```powershell
+Push-Location frontend
+npm install
+npm run build        # emits production bundle into ../backend/frontend_dist/
+# Or run Vite dev server on http://localhost:5173 (proxies /api -> http://127.0.0.1:8000):
+npm run dev
+Pop-Location
+```
 
-`http://localhost` is a secure context, so `getUserMedia` works without TLS. A LAN or
-remote deployment **must** use HTTPS or the camera will not open.
+Once running on port `8000`:
+- Landing page: `http://127.0.0.1:8000/`
+- Recognition studio: `http://127.0.0.1:8000/app`
+- Operator dataset studio: `http://127.0.0.1:8000/dataset`
+- Swagger API docs: `http://127.0.0.1:8000/api/docs`
 
-## 4. Development mode
+---
 
-Two processes, one origin from the browser's perspective:
+## 4. Verification Commands
 
 ```powershell
-# terminal 1
-cd backend
-..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+# Backend test suite
+Push-Location backend
+..\.venv\Scripts\python.exe -m pytest -v
+Pop-Location
 
-# terminal 2
-cd frontend
-npm run dev        # http://localhost:5173, proxies /api -> :8000
+# Frontend typecheck, unit tests, and production build
+Push-Location frontend
+npx tsc --noEmit -p tsconfig.app.json
+npx vitest run
+npm run build
+Pop-Location
 ```
 
-## 5. Configuration
+---
 
-Every value is an environment variable; nothing is hard-coded. See
-`backend/app/config.py` for the authoritative list.
+## 5. Configuration Reference (`backend/app/config.py` & `backend/run.py`)
 
-| Variable | Default | Notes |
-|---|---|---|
-| `SIGNARY_VERSION` | `1.0.0` | reported by `/health` |
-| `SIGNARY_DEBUG` | `false` | never enable on a network-exposed instance |
-| `SIGNARY_MODEL_DIR` | `backend/models` | registry location |
-| `SIGNARY_MODEL_ID` | *(empty)* | empty = registry `active` pointer |
-| `SIGNARY_INFERENCE_BACKEND` | `auto` | `auto` \| `keras` \| `tflite` \| `numpy` |
-| `SIGNARY_PREFER_TFLITE` | `true` | used only if a `.tflite` exists |
-| `SIGNARY_CONFIDENCE_THRESHOLD` | `0.55` | absolute gate |
-| `SIGNARY_MARGIN_THRESHOLD` | `0.20` | top-1 minus top-2 |
-| `SIGNARY_HAND_DETECTION_CONFIDENCE` | `0.55` | MediaPipe palm detector |
-| `SIGNARY_HAND_MODEL_PATH` | `backend/models/mediapipe/hand_landmarker.task` | required by MediaPipe ≥ 1.0 |
-| `SIGNARY_MAX_UPLOAD_BYTES` | `8388608` | 8 MB |
-| `SIGNARY_MAX_IMAGE_PIXELS` | `24000000` | decompression-bomb budget |
-| `SIGNARY_CORS_ORIGINS` | `localhost:5173` | comma-separated; empty disables CORS |
-| `SIGNARY_STATIC_DIR` | `backend/frontend_dist` | SPA build to serve at `/` |
-| `SIGNARY_INFERENCE_WORKERS` | `2` | engine pool size |
-| `SIGNARY_LOG_LEVEL` | `INFO` | |
-| `SIGNARY_LOG_JSON` | `true` | one JSON object per line |
+Defaults are declared in [`backend/.env.example`](../backend/.env.example) (copy to `backend/.env` locally; never commit `.env`):
 
-Copy `.env.example` to `.env` for local overrides. **`.env` is git-ignored and must
-never be committed.**
-
-## 6. Health check
-
-```powershell
-curl http://localhost:8000/api/v1/health
-```
-
-`status: "ok"` requires registry, classifier, detector and at least one engine. On a
-failed start the process still runs and reports `degraded` with the reason in
-`/api/v1/model/info` → `runtime.startupError`. This is deliberate: a container that
-exits gives an operator nothing to read.
-
-## 7. Production considerations
-
-- Bind to `127.0.0.1` behind a reverse proxy (Caddy, nginx) that terminates TLS.
-- **No authentication or rate limiting is implemented.** Add both at the proxy before
-  exposing the service.
-- Run as an unprivileged user; the service needs no write access except its own log
-  stream.
-- Warm the pool at start: the first inference in a process costs extra (MediaPipe
-  graph + kernel initialisation).
-
-## 8. Verification after deploy
-
-```powershell
-cd backend
-..\.venv\Scripts\python.exe -m pytest -q          # 67 tests
-curl http://localhost:8000/api/v1/gestures         # 29 gestures, 26 letters
-curl -X POST http://localhost:8000/api/v1/predict/image -F "file=@sample.jpg"
-```
-
-## 9. Known deployment blockers
-
-1. **Model performance.** v1 scores 3.85% — do not present the deployment as a working
-   recogniser. See `AI_MODEL_CARD.md` §3.
-2. **Dataset licence.** The evaluation corpus declares none, which blocks commercial
-   distribution of weights trained on it. See `DATASET_DOCUMENTATION.md` §3.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SIGNARY_HOST` | `127.0.0.1` | Bind host used by `backend/run.py` |
+| `SIGNARY_PORT` | `8000` | Bind port used by `backend/run.py` |
+| `SIGNARY_DEFAULT_ENGINE` | `landmark_core` | Default recognition engine (`landmark_core`, `landmark_ml`, `asl_cnn`) |
+| `SIGNARY_MODEL_DIR` | `backend/models` | Model registry and weights directory |
+| `SIGNARY_MODEL_ID` | `""` | Optional override for CNN/registry lookup |
+| `SIGNARY_INFERENCE_BACKEND` | `auto` | CNN backend preference (`auto`, `tflite`, `numpy`, `keras`) |
+| `SIGNARY_PREFER_TFLITE` | `true` | Prefer TFLite when available in `auto` mode |
+| `SIGNARY_CONFIDENCE_THRESHOLD` | `0.55` | Minimum score for acceptance |
+| `SIGNARY_MARGIN_THRESHOLD` | `0.20` | Minimum lead over runner-up class |
+| `SIGNARY_HAND_DETECTION_CONFIDENCE` | `0.55` | MediaPipe detection threshold |
+| `SIGNARY_HAND_TRACKING_CONFIDENCE` | `0.5` | MediaPipe tracking threshold |
+| `SIGNARY_HAND_MODEL_PATH` | `backend/models/mediapipe/hand_landmarker.task` | MediaPipe HandLandmarker task file |
+| `SIGNARY_MAX_HANDS` | `2` | Maximum hands tracked per frame |
+| `SIGNARY_CROP_PADDING` | `0.28` | Bounding-box padding for diagnostic CNN crop |
+| `SIGNARY_MIN_HAND_FRACTION` | `0.04` | Minimum hand height ratio before `tooSmall` |
+| `SIGNARY_MAX_UPLOAD_BYTES` | `8388608` | Max multipart upload bytes (8 MiB) |
+| `SIGNARY_MAX_FRAME_BYTES` | `3145728` | Max decoded frame bytes (3 MiB) |
+| `SIGNARY_MAX_BASE64_CHARS` | `12582912` | Max JSON base64 payload chars |
+| `SIGNARY_MAX_IMAGE_PIXELS` | `24000000` | Decompression-bomb pixel limit |
+| `SIGNARY_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Allowed CORS origins |
+| `SIGNARY_STATIC_DIR` | `backend/frontend_dist` | Directory served by SPA fallback |
+| `SIGNARY_INFERENCE_WORKERS` | `2` | Bounded worker threads for inference |
+| `SIGNARY_INFERENCE_QUEUE_TIMEOUT` | `5.0` | Queue wait timeout (seconds) |
+| `SIGNARY_DATA_DIR` | `backend/data` | Local dataset storage root |
+| `SIGNARY_ENABLE_DATA_CAPTURE` | `false` | Enables `/api/v1/dataset/*` & `/models/*/promote\|rollback` |
+| `SIGNARY_OPERATOR_TOKEN` | `""` | Bearer token required for operator routes; mandatory outside direct loopback |
+| `SIGNARY_LOG_LEVEL` | `INFO` | Application log level |
+| `SIGNARY_LOG_JSON` | `true` | Emit structured JSON logs |

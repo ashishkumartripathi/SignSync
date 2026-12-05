@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import ApiStatus from '../components/ApiStatus'
 import Logo from '../components/Logo'
 import { ApiError, api } from '../lib/api'
-import type { Prediction } from '../lib/types'
+import type { Prediction, RecognitionEngineName } from '../lib/types'
 import { useCamera } from '../lib/useCamera'
 import { useRecognition } from '../lib/useRecognition'
 import RecognitionPanel from './RecognitionPanel'
@@ -20,10 +20,13 @@ interface HistoryEntry {
   at: number
 }
 
-const DEFAULT_THRESHOLDS = { confidence: 0.55, margin: 0.2 }
+const DEFAULT_THRESHOLDS = { confidence: 0.62, margin: 0.14 }
 
 export default function RecognitionApp() {
   const [mode, setMode] = useState<'camera' | 'upload'>('camera')
+  const [paused, setPaused] = useState(false)
+  const [engine, setEngine] = useState<RecognitionEngineName>('landmark_core')
+  const [mlAvailable, setMlAvailable] = useState(false)
   const [prediction, setPrediction] = useState<Prediction | null>(null)
   const [uploadPreview, setUploadPreview] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -34,6 +37,8 @@ export default function RecognitionApp() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const latestPrediction = useRef<Prediction | null>(null)
   const startGuard = useRef(false)
+  const requestSeqRef = useRef(0)
+  const uploadAbortRef = useRef<AbortController | null>(null)
 
   const camera = useCamera()
   const transcript = useTranscript()
@@ -50,6 +55,8 @@ export default function RecognitionApp() {
   const loop = useRecognition({
     videoRef: camera.videoRef,
     enabled: mode === 'camera' && camera.state === 'active',
+    paused,
+    engine,
     fps: 4,
     onResult,
   })
@@ -66,6 +73,8 @@ export default function RecognitionApp() {
           confidence: info.decisionPolicy.confidenceThreshold,
           margin: info.decisionPolicy.marginThreshold,
         })
+        const mlInfo = info.engines?.landmark_ml as { available?: boolean } | undefined
+        setMlAvailable(Boolean(mlInfo?.available))
       })
       .catch(() => undefined)
     return () => {
@@ -90,8 +99,15 @@ export default function RecognitionApp() {
   useEffect(() => {
     if (mode === 'upload') {
       camera.stop()
+      setPaused(false)
+      transcript.resetPending()
       setPrediction(null)
       latestPrediction.current = null
+    } else {
+      uploadAbortRef.current?.abort()
+      uploadAbortRef.current = null
+      requestSeqRef.current += 1
+      setUploading(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
@@ -126,6 +142,12 @@ export default function RecognitionApp() {
       setUploadError('That image is larger than the 8 MB limit. Resize it and try again.')
       return
     }
+    uploadAbortRef.current?.abort()
+    const controller = new AbortController()
+    uploadAbortRef.current = controller
+    requestSeqRef.current += 1
+    const seq = requestSeqRef.current
+
     const url = URL.createObjectURL(file)
     setUploadPreview((previous) => {
       if (previous) URL.revokeObjectURL(previous)
@@ -133,29 +155,44 @@ export default function RecognitionApp() {
     })
     setUploading(true)
     try {
-      const result = await api.predictImage(file)
+      const result = await api.predictImage(file, { engine, signal: controller.signal })
+      if (seq !== requestSeqRef.current) return
       latestPrediction.current = result
       setPrediction(result)
       transcript.feed(result)
     } catch (error) {
+      if ((error as DOMException)?.name === 'AbortError' || seq !== requestSeqRef.current) return
       setUploadError(
         error instanceof ApiError
           ? `${error.message}${error.requestId ? ` (request ${error.requestId.slice(0, 8)})` : ''}`
           : 'The image could not be processed.',
       )
     } finally {
-      setUploading(false)
+      if (seq === requestSeqRef.current) setUploading(false)
     }
-  }, [transcript])
+  }, [engine, transcript])
 
   const clearUpload = useCallback(() => {
+    uploadAbortRef.current?.abort()
+    uploadAbortRef.current = null
+    requestSeqRef.current += 1
     setUploadPreview((previous) => {
       if (previous) URL.revokeObjectURL(previous)
       return null
     })
     setPrediction(null)
     setUploadError(null)
-  }, [])
+    setUploading(false)
+    transcript.resetPending()
+  }, [transcript])
+
+  const togglePause = useCallback(() => {
+    setPaused((prev) => {
+      const next = !prev
+      if (next) transcript.resetPending()
+      return next
+    })
+  }, [transcript])
 
   useEffect(
     () => () => {
@@ -181,8 +218,27 @@ export default function RecognitionApp() {
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <ApiStatus className="hidden md:inline-flex" />
+            <label className="sr-only" htmlFor="engine-select">Recognition engine</label>
+            <select
+              id="engine-select"
+              value={engine}
+              onChange={(e) => {
+                uploadAbortRef.current?.abort()
+                requestSeqRef.current += 1
+                setEngine(e.target.value as RecognitionEngineName)
+                setPrediction(null)
+                transcript.resetPending()
+              }}
+              className="rounded-full border border-line bg-paper-card px-3 py-1 text-[11px] font-medium text-ink focus:border-forest-500 focus:outline-none"
+            >
+              <option value="landmark_core">Landmark Core · 12 Gestures (Geometric Rules)</option>
+              <option value="landmark_ml" disabled={!mlAvailable}>
+                Landmark ML {mlAvailable ? '(Trained Active)' : '(Untrained)'}
+              </option>
+              <option value="asl_cnn">ASL CNN · Failed Eval 3.85% (Diagnostic Only)</option>
+            </select>
             <div className="flex rounded-full border border-line bg-paper-card p-0.5" role="tablist" aria-label="Input mode">
               {(['camera', 'upload'] as const).map((value) => (
                 <button
@@ -199,6 +255,9 @@ export default function RecognitionApp() {
                 </button>
               ))}
             </div>
+            <Link to="/dataset" className="btn-quiet !px-2.5 !py-1.5 !text-[11.5px]">
+              Dataset
+            </Link>
             <Link to="/" className="btn-quiet !px-2.5 !py-1.5 !text-[11.5px]">
               Home
             </Link>
@@ -207,18 +266,33 @@ export default function RecognitionApp() {
       </header>
 
       <main id="main" className="container-page py-6">
+        {engine === 'asl_cnn' && (
+          <div role="alert" className="mb-4 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-xs text-danger">
+            <strong>Diagnostic mode only — Unusable model:</strong> <code>signary-cnn-v1</code> scored <strong>3.85% top-1 accuracy (1/26, chance-level)</strong> on external evaluation and is blocked from promotion. Do not rely on its letter outputs.
+          </div>
+        )}
+        {engine === 'landmark_core' && (
+          <div className="mb-4 rounded-xl border border-line bg-paper-card px-4 py-2.5 text-xs text-ink-muted">
+            <strong>Active baseline:</strong> <code>signary-landmark-core-v1</code> uses deterministic anatomical geometry rules over 21 MediaPipe landmarks (12 static gestures). It is not a trained ML classifier and has not been calibrated on a human corpus.
+          </div>
+        )}
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)]">
           <div className="grid gap-4">
             <Stage
               camera={camera}
               prediction={prediction}
               mode={mode}
+              paused={paused}
               uploadedPreview={uploadPreview}
               uploading={uploading}
               error={stageError}
+              onTogglePause={togglePause}
               onPickFile={pickFile}
               onClearUpload={clearUpload}
-              onRequestCamera={() => void camera.start()}
+              onRequestCamera={() => {
+                setPaused(false)
+                void camera.start()
+              }}
             />
 
             <div className="grid gap-3 sm:grid-cols-3">
@@ -234,7 +308,7 @@ export default function RecognitionApp() {
               />
             </div>
 
-            <VocabularyStrip activeLabel={activeLabel} />
+            <VocabularyStrip activeLabel={activeLabel} engine={engine} />
           </div>
 
           <div className="grid gap-4">
@@ -294,9 +368,9 @@ export default function RecognitionApp() {
         </div>
 
         <p className="mt-8 border-t border-line pt-4 text-[11px] leading-relaxed text-ink-faint">
-          Signary recognises <strong className="font-medium text-ink-muted">static fingerspelling handshapes</strong> from a
-          closed vocabulary. It is not a sign-language translator and does not interpret grammar, motion or facial
-          expression. Images are processed by the local API and are not stored.
+          Signary recognises <strong className="font-medium text-ink-muted">static hand gestures</strong> from a closed
+          vocabulary. It is not a sign-language translator and does not interpret grammar, motion or facial expression.
+          Live inference images are processed in memory and are not stored.
         </p>
       </main>
 

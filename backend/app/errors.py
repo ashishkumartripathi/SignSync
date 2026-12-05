@@ -96,3 +96,23 @@ class InferenceFailed(ApiError):
 class NotFound(ApiError):
     def __init__(self, message: str = "Resource not found.", internal: str | None = None):
         super().__init__(404, "not_found", message, internal)
+
+
+class Forbidden(ApiError):
+    def __init__(
+        self,
+        code: str = "forbidden",
+        message: str = "Operation is not permitted.",
+        internal: str | None = None,
+    ):
+        super().__init__(403, code, message, internal)
+
+
+class ConflictError(ApiError):
+    def __init__(
+        self,
+        code: str = "conflict",
+        message: str = "Resource conflict.",
+        internal: str | None = None,
+    ):
+        super().__init__(409, code, message, internal)

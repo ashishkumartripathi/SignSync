@@ -119,7 +119,7 @@ class CnnClassifier:
             candidates = []
             if prefer_tflite and tflite_path and tflite_path.exists():
                 candidates.append("tflite")
-            candidates.extend(["keras", "numpy"])
+            candidates.extend(["numpy", "keras"])
         else:
             if requested not in {"keras", "tflite", "numpy"}:
                 raise ClassifierUnavailable(f"unknown inference backend {requested!r}")

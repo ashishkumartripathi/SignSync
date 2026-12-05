@@ -168,3 +168,21 @@ def test_internal_error_is_not_leaked(client, stub_service):
     body = response.json()
     assert body["error"]["code"] == "inference_failed"
     assert "secret" not in str(body)
+
+
+def test_landmark_core_vocabulary_and_engine_info(client):
+    res_core = client.get("/api/v1/gestures?engine=landmark_core")
+    assert res_core.status_code == 200
+    body = res_core.json()
+    assert body["engine"] == "landmark_core"
+    assert body["engineType"] == "deterministic_geometric_rules"
+    assert body["scope"]["trained"] is False
+    assert body["counts"]["total"] == 12
+
+    res_info = client.get("/api/v1/model/info")
+    assert res_info.status_code == 200
+    info = res_info.json()
+    assert info["defaultEngine"] == "landmark_core"
+    assert info["engines"]["landmark_core"]["trained"] is False
+    assert info["engines"]["asl_cnn"]["usable"] is False
+

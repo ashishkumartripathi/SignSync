@@ -16,15 +16,15 @@ const STEPS = [
   },
   {
     n: '03',
-    title: 'Frame the hand',
-    body: 'Landmarks define a bounding box, which is expanded 28% and squared. The classifier sees a centred hand at the same scale it was trained on — not a whole room shrunk to 64 pixels.',
-    spec: 'square crop · +28% padding',
+    title: 'Normalize & frame',
+    body: 'Landmarks are translated to the wrist and scaled by palm size so detection is invariant to camera distance and hand placement. For diagnostic CNN inspection, an expanded square crop (+28%) is used instead.',
+    spec: '21 normalized landmarks · optional +28% crop',
   },
   {
     n: '04',
     title: 'Classify',
-    body: 'A convolutional network scores 30 output units, which resolve to 29 gestures (the duplicate “A” training directory is merged into A).',
-    spec: '64×64 RGB · 30 logits → 29 gestures',
+    body: 'The active landmark_core engine evaluates deterministic anatomical rules over finger extension and thumb/pinky geometry for 12 static gestures. Operator-trained landmark_ml or diagnostic asl_cnn (3.85%, disabled by default) can also be queried explicitly.',
+    spec: 'landmark_core (12 rules) · landmark_ml · asl_cnn (diag)',
   },
   {
     n: '05',

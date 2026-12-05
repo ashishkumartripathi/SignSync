@@ -1,113 +1,52 @@
-# DATASET DOCUMENTATION
+# Signary — Dataset & Training Provenance
 
-## 1. What data the shipped model was trained on
+Last reconciled: **2026-12-05** against [`backend/app/dataset/store.py`](../backend/app/dataset/store.py), [`backend/training/`](../backend/training), and [`docs/eval_smoke/report.json`](eval_smoke/report.json).
 
-**Unknown.** The inherited artefact (`sign_language_model.h5`) contains weights and a
-Keras config, and nothing else: no dataset name, no split, no class counts, no
-training date, no seed. `labels.json` lists 30 classes
-(`A`, `A_aug`, `B`–`Z`, `del`, `nothing`, `space`), which is consistent with the
-public Kaggle "ASL Alphabet" collection plus an augmented duplicate of `A` — but
-consistency is not evidence.
+---
 
-This is the single most serious provenance gap in the project, and it is why
-`AI_MODEL_CARD.md` reports a measured failure rather than a claim.
+## 1. Repository Dataset Policy
 
-## 2. Class layout
+No large image datasets, raw user webcam captures, or third-party corpora are committed to Git (`backend/data/` is git-ignored in [`.gitignore`](../.gitignore)). Only trained artifacts' hashes, compact evaluation summaries (`docs/eval_smoke/report.json`), and tooling to collect, split, and train models live in the repository.
 
-| Index | Label | Semantic gesture |
-|---:|---|---|
-| 0 | `A` | letter A |
-| 1 | `A_aug` | letter A (duplicate directory) |
-| 2–26 | `B` … `Z` | letters |
-| 27 | `del` | delete control |
-| 28 | `nothing` | rest |
-| 29 | `space` | space control |
+---
 
-`A_aug` occupies an output unit but has no distinct meaning. Both units are summed
-into `A` at inference (`vocabulary.build_mapping` + `rejection.merge_aliases`), which
-fixes the semantics without retraining.
+## 2. Active Default Engine (`landmark_core`) — Zero Training Set
 
-## 3. Evaluation corpus
+`signary-landmark-core-v1` is **not** a statistical model trained on a dataset:
+- It applies deterministic geometric equations over 21 MediaPipe hand landmarks ([`backend/app/vision/landmark_classifier.py`](../backend/app/vision/landmark_classifier.py)).
+- Verified behavior is limited to synthetic perturbed poses in [`backend/tests/test_vision.py`](../backend/tests/test_vision.py) (`120/120` synthetic samples).
+- No human-collected landmark corpus currently exists in the repository; collecting and labeling multi-signer samples is a prerequisite before publishing calibrated human-corpus metrics or shipping a trained `landmark_ml` baseline.
 
-| Field | Value |
-|---|---|
-| Name | `Marxulia/asl_sign_languages_alphabets_v03` |
-| Source | HuggingFace Datasets (public mirror) |
-| Size | 10,873 rows |
-| Classes | 26 (A–Z) — no `del`, `nothing`, `space` |
-| Image size | ~447 × 407, variable |
-| Licence | **Not declared** |
+---
 
-### Licence status — blocking
+## 3. External Evaluation Corpus Used Against `signary-cnn-v1`
 
-The dataset card declares no licence. Under most jurisdictions an undeclared licence
-means "all rights reserved by default", so:
+To audit the inherited Keras CNN weights (`signary-cnn-v1`), `backend/training/evaluate.py` evaluated a 26-image diagnostic smoke set (`1` sample per class `A`–`Z`) sourced from `Marxulia/asl_sign_languages_alphabets_v03`:
+- **Provenance & Licensing Caveat**: Upstream Hugging Face / mirror distribution declares **no explicit license** (`not declared`), and its relationship to the original `314Harsh/Sign-Language-Translator` Kaggle-style training split is unknown. Consequently, it is used strictly for offline diagnostic verification and is not redistributed in this repository.
+- **Measured Result**: `1/26` correct (`3.85%` top-1 accuracy; chance level) in [`docs/eval_smoke/report.json`](eval_smoke/report.json), triggering the permanent `failed_evaluation` / `usable: false` status on `signary-cnn-v1`.
 
-- using it to **measure** a model is a research/evaluation act;
-- training a **shipped** model on it, and redistributing the resulting weights, is
-  **not cleared**.
+---
 
-Any v2 model trained on this corpus must be treated as a research artefact until a
-licensed corpus replaces it. Candidates to evaluate: Kaggle "ASL Alphabet"
-(CC BY-SA 4.0 per its card), or a corpus captured in-house with explicit consent.
-This is recorded as a release blocker in `TESTING_REPORT.md` and
-`THIRD_PARTY_NOTICES.md` §5.
+## 4. Local Controlled Data-Collection Workflow (`DatasetStore` + `DatasetStudio`)
 
-### Known limitations of this corpus
+When an operator explicitly sets `SIGNARY_ENABLE_DATA_CAPTURE=true` (disabled by default):
+- **Storage Layout**: Stored locally under `SIGNARY_DATA_DIR/datasets/<dataset_id>/` (default `backend/data/`) via [`backend/app/dataset/store.py`](../backend/app/dataset/store.py):
+  - `samples/<label>/<sample_id>.jpg`
+  - `manifest.jsonl` containing `sample_id`, `dataset_id`, `label`, `subject_id`, `session_id`, `handedness`, normalized 21 landmarks, derived geometric feature vector, SHA-256 image digest, consent flag (`consent_granted=true`), and UTC timestamp.
+- **Ingestion Guardrails**:
+  - Rejects capture if `consent_granted` is not `true` (`403 consent_required`).
+  - Validates safe slug identifiers (`subject_id`, `session_id`, `label`, `dataset_id`) to prevent path traversal.
+  - Requires MediaPipe hand detection with acceptable minimum hand size before saving.
+  - Detects exact SHA-256 duplicates (`409 duplicate_image`) and near-identical normalized landmark poses (`409 near_duplicate_pose`) unless `allow_duplicates=true`.
+- **Frontend UI**: Accessible at `/dataset` ([`frontend/src/pages/DatasetStudio.tsx`](../frontend/src/pages/DatasetStudio.tsx)), warning users when `SIGNARY_ENABLE_DATA_CAPTURE` is `false` and supporting optional operator bearer tokens in memory.
 
-1. Same signers and lighting across the whole mirror, so a within-corpus split is an
-   **upper bound**, not a claim about unseen signers.
-2. Only 26 classes — the control gestures are not represented at all.
-3. Unknown collection protocol; image quality varies.
+---
 
-## 4. Splitting policy (`training/split_dataset.py`)
+## 5. Leak-Free Splitting & Repaired Training Pipelines
 
-The legacy splitter had two defects that invalidated its evaluation:
-
-1. It split **files** at random, so near-duplicate consecutive frames landed in both
-   train and test.
-2. It never checked for duplicate files.
-
-The replacement splits **groups**, not files:
-
-- A group is one capture session. Supplied via `groups.json`; otherwise inferred from
-  the filename prefix before the first digit run, which is a conservative guess and is
-  labelled as such in the manifest.
-- Every image is hashed (SHA-256). Byte-identical duplicates are dropped before
-  splitting.
-- The function asserts that **no content hash appears in more than one split** before
-  writing. If that assert fires, the split is not produced.
-
-For the external corpus, where filenames are sequential and groups are unavailable,
-`training/prepare_corpus.py` uses **contiguous segments** per class
-(0–60% train, 60–75% val, 75–100% test). Consecutive frames therefore stay together,
-which is the best available approximation of a session boundary.
-
-## 5. Labelling
-
-Evaluation labels come from the corpus (`label` column, a `ClassLabel` feature).
-No manual relabelling was performed, so any label noise in the source is inherited
-and uncorrected.
-
-## 6. Consent and privacy
-
-The evaluation corpus is public. No user camera data was collected, stored or used.
-The product has no data-collection endpoint (`SECURITY_AND_PRIVACY.md` §1).
-
-## 7. Reproducing the evaluation set
-
-```powershell
-cd backend
-..\.venv\Scripts\python.exe -m training.prepare_corpus --per-class 150 --out data/corpus
-```
-
-Note: the metadata API rate-limits aggressively (HTTP 429). The first attempt in this
-build retrieved 6 of 26 classes before being throttled, which is why retraining was
-not completed. `prepare_corpus.py` needs retry/backoff before it can run unattended —
-a known defect, recorded rather than hidden.
-
-## 8. Manifest
-
-`training/evaluate.py` writes `corpus_manifest.json` next to its report, listing the
-dataset name, the classes, and every sample file with its row index, so a reported
-number can be traced to specific inputs.
+- **Group-aware splitting ([`backend/training/split_dataset.py`](../backend/training/split_dataset.py))**:
+  - Uses `sklearn.model_selection.GroupShuffleSplit` keyed on `subject_id:session_id` (for `DatasetStore` feature records) or directory/sequence groups (for image corpora), preventing near-identical consecutive webcam frames from leaking across `train`, `val`, and `test`.
+- **Landmark ML Training ([`backend/training/train_landmark.py`](../backend/training/train_landmark.py))**:
+  - Compares `extra_trees`, `random_forest`, and calibrated `rbf_svm` (`CalibratedClassifierCV`) on the `val` split, evaluates latency, accuracy, macro-F1, and OOD rejection on `test`, saves artifacts under `backend/models/`, and gates registration/promotion on `test_macro_f1 >= min_test_f1`.
+- **Repaired Image CNN Training ([`backend/training/train_cnn.py`](../backend/training/train_cnn.py))**:
+  - Replaces the flawed `legacy/train.py` script (which previously applied chiral-corrupting horizontal flips to handed ASL signs and evaluated on unsplit/leaked data) with explicit `train`/`val`/`test` splits and handedness-safe augmentations (`RandomRotation`, `RandomZoom`, `RandomContrast` — no horizontal flip).

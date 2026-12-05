@@ -19,16 +19,16 @@ const LAYERS = [
   },
   {
     layer: 'Model',
-    items: ['TensorFlow 2 / Keras 3', 'NumPy inference path', 'TFLite (optional)'],
-    note: 'Weights loaded from a hash-verified registry entry; a mismatch refuses to start rather than serving a different model.',
+    items: ['Geometric Rules (landmark_core)', 'scikit-learn (landmark_ml)', 'TensorFlow / Keras / NumPy (diagnostic CNN)'],
+    note: 'landmark_core runs deterministic 21-landmark rules by default; the inherited asl_cnn is SHA-256 verified yet flagged unusable (3.85% eval) and blocked from promotion.',
   },
 ]
 
 const FLOW = [
   { label: 'Browser', detail: 'canvas → JPEG' },
   { label: 'API', detail: 'validate · route' },
-  { label: 'Vision', detail: 'detect · crop' },
-  { label: 'Model', detail: '64×64 · softmax' },
+  { label: 'Vision', detail: '21 landmarks · normalize' },
+  { label: 'Engine', detail: 'landmark_core · 12 rules' },
   { label: 'Decision', detail: 'confidence · margin' },
 ]
 

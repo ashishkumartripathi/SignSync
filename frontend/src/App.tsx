@@ -5,6 +5,7 @@ import LandingPage from './landing/LandingPage'
 // The recognition application is a separate route chunk: a visitor who only reads
 // the landing page never downloads the camera/transcript code.
 const RecognitionApp = lazy(() => import('./app/RecognitionApp'))
+const DatasetStudio = lazy(() => import('./pages/DatasetStudio'))
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
@@ -61,6 +62,22 @@ export default function App() {
               }
             >
               <RecognitionApp />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/dataset"
+          element={
+            <Suspense
+              fallback={
+                <div className="flex min-h-screen items-center justify-center">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-faint">
+                    Loading dataset studio…
+                  </span>
+                </div>
+              }
+            >
+              <DatasetStudio />
             </Suspense>
           }
         />

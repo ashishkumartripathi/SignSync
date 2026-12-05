@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
-import type { GestureEntry } from '../lib/types'
+import type { GestureEntry, RecognitionEngineName } from '../lib/types'
 
 /**
  * The supported vocabulary, read from the API rather than hard-coded in the UI so
@@ -8,16 +8,26 @@ import type { GestureEntry } from '../lib/types'
  * nothing here is clickable, because a vocabulary list is reference material, not
  * a set of controls.
  */
-export default function VocabularyStrip({ activeLabel }: { activeLabel?: string | null }) {
+export default function VocabularyStrip({
+  activeLabel,
+  engine = 'landmark_core',
+}: {
+  activeLabel?: string | null
+  engine?: RecognitionEngineName
+}) {
   const [gestures, setGestures] = useState<GestureEntry[] | null>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let cancelled = false
+    const queryEngine = engine === 'asl_cnn' ? 'asl_cnn' : 'landmark_core'
     api
-      .vocabulary()
+      .vocabulary({ engine: queryEngine })
       .then((data) => {
-        if (!cancelled) setGestures(data.gestures)
+        if (!cancelled) {
+          setGestures(data.gestures)
+          setFailed(false)
+        }
       })
       .catch(() => {
         if (!cancelled) setFailed(true)
@@ -25,7 +35,7 @@ export default function VocabularyStrip({ activeLabel }: { activeLabel?: string 
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [engine])
 
   return (
     <section className="rounded-xl2 border border-line bg-paper-card px-4 py-3.5 shadow-card" aria-label="Supported gestures">
@@ -40,12 +50,12 @@ export default function VocabularyStrip({ activeLabel }: { activeLabel?: string 
         <ul className="mt-2.5 flex flex-wrap gap-1">
           {gestures.map((gesture) => {
             const isActive = activeLabel != null && gesture.label === activeLabel
-            const isControl = gesture.kind !== 'letter'
+            const isControl = gesture.kind === 'control' || gesture.kind === 'rest'
             return (
               <li key={gesture.id}>
                 <span
                   title={`${gesture.meaning}${gesture.handConfiguration ? ` — ${gesture.handConfiguration}` : ''}`}
-                  className={`inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded border px-1.5 font-mono text-[11px] transition-colors ${
+                  className={`inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded border px-2 font-mono text-[11px] transition-colors ${
                     isActive
                       ? 'border-forest-500 bg-forest-600 text-paper-card'
                       : isControl

@@ -23,11 +23,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .config import Settings, load_settings
+from .dataset_routes import router as dataset_router
 from .errors import ApiError, NotFound
 from .logging_setup import configure_logging, current_request_id, get_logger, reset_request_id, set_request_id
 from .routes import router as api_router
 from .services import RecognitionService
-from .vocabulary import public_vocabulary
+from .vocabulary import public_core_vocabulary, public_vocabulary
 
 log = get_logger(__name__)
 
@@ -98,7 +99,7 @@ def create_app(settings: Settings | None = None, service: RecognitionService | N
             allow_origins=list(settings.cors_origins),
             allow_credentials=False,
             allow_methods=["GET", "POST", "OPTIONS"],
-            allow_headers=["Content-Type", REQUEST_ID_HEADER],
+            allow_headers=["Content-Type", REQUEST_ID_HEADER, "Authorization"],
             expose_headers=[REQUEST_ID_HEADER, "X-Response-Time-Ms"],
             max_age=600,
         )
@@ -120,6 +121,9 @@ def create_app(settings: Settings | None = None, service: RecognitionService | N
         elapsed_ms = (time.perf_counter() - started) * 1000.0
         response.headers[REQUEST_ID_HEADER] = request_id
         response.headers["X-Response-Time-Ms"] = f"{elapsed_ms:.1f}"
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         if not request.url.path.startswith(("/assets", "/api/docs")):
             log.info(
                 "http",
@@ -191,6 +195,7 @@ def create_app(settings: Settings | None = None, service: RecognitionService | N
 
     # ---- api -------------------------------------------------------------
     app.include_router(api_router, prefix=settings.api_prefix)
+    app.include_router(dataset_router, prefix=settings.api_prefix)
 
     @app.get("/api", include_in_schema=False, tags=["meta"])
     def api_index() -> dict:
@@ -203,10 +208,13 @@ def create_app(settings: Settings | None = None, service: RecognitionService | N
                 f"{settings.api_prefix}/health",
                 f"{settings.api_prefix}/gestures",
                 f"{settings.api_prefix}/model/info",
+                f"{settings.api_prefix}/models",
                 f"{settings.api_prefix}/predict/image",
                 f"{settings.api_prefix}/predict/frame",
+                f"{settings.api_prefix}/dataset",
             ],
             "vocabularySize": len(public_vocabulary()),
+            "coreVocabularySize": len(public_core_vocabulary()),
         }
 
     # ---- product documentation ------------------------------------------

@@ -38,11 +38,11 @@ export default function Footer() {
           <div>
             <Logo />
             <p className="mt-4 max-w-[30ch] text-[0.85rem] leading-relaxed text-ink-muted">
-              Static fingerspelling recognition with honest confidence. Built on open-source
-              computer vision, running on your own hardware.
+              Static hand-gesture recognition with honest confidence and zero-retention live
+              inference, running locally on FastAPI and MediaPipe.
             </p>
             <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-faint">
-              Local inference · no account · no stored images
+              Local inference · zero /predict retention · operator-gated dataset
             </p>
           </div>
 

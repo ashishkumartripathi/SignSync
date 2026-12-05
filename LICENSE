@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Signary contributors
+Copyright (c) 2026 Signary Contributors (Ashish Kumar Tripathi)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -21,9 +21,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ---
-
-This product contains portions derived from
-https://github.com/314Harsh/Sign-Language-Translator,
-Copyright (c) 2025 314Harsh, also under the MIT License. Those files are
-preserved verbatim in `legacy/` and the derived material is identified in
-`THIRD_PARTY_NOTICES.md`.
+Note: Upstream artefacts and reference source files in legacy/ originate from
+314Harsh/Sign-Language-Translator (MIT License, Copyright (c) 2025 314Harsh).
+See docs/THIRD_PARTY_NOTICES.md and legacy/LICENSE for full attribution.

@@ -42,6 +42,10 @@ class FrameRequest(BaseModel):
     margin_threshold: Annotated[
         float | None, Field(default=None, ge=0.0, le=0.99, alias="marginThreshold")
     ] = None
+    engine: Annotated[
+        Literal["landmark_core", "landmark_ml", "asl_cnn"] | None,
+        Field(default=None, description="Optional recognition engine override."),
+    ] = None
 
 
 class ImageUrlRequest(BaseModel):
@@ -51,6 +55,10 @@ class ImageUrlRequest(BaseModel):
 
     image_base64: Annotated[str, Field(min_length=32, alias="imageBase64")]
     include_preview: Annotated[bool, Field(default=False, alias="includePreview")] = False
+    engine: Annotated[
+        Literal["landmark_core", "landmark_ml", "asl_cnn"] | None,
+        Field(default=None, description="Optional recognition engine override."),
+    ] = None
 
 
 class ErrorBody(BaseModel):
