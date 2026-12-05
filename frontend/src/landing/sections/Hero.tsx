@@ -66,7 +66,7 @@ export default function Hero() {
             transition={{ duration: 0.8, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
             className="mt-6 max-w-[46ch] text-[1.0625rem] leading-relaxed text-ink-soft text-pretty"
           >
-            Signary reads 12 static hand gestures from 21 MediaPipe landmarks on your camera or
+            SignSync reads 12 static hand gestures from 21 MediaPipe landmarks on your camera or
             uploaded images and turns them into editable text. It exposes its confidence and says
             when it does not know — and keeps the unverified legacy ASL CNN disabled by default.
           </motion.p>

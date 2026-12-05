@@ -1,4 +1,4 @@
-# Signary — Implementation Roadmap
+# SignSync — Implementation Roadmap
 
 Last reconciled: **2026-12-05**.
 

@@ -28,7 +28,7 @@ export default function Nav() {
       }`}
     >
       <nav className="container-page flex h-[68px] items-center justify-between gap-6" aria-label="Main">
-        <Link to="/" className="shrink-0" aria-label="Signary home">
+        <Link to="/" className="shrink-0" aria-label="SignSync home">
           <Logo />
         </Link>
 

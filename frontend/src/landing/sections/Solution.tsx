@@ -31,7 +31,7 @@ export default function Solution() {
                 <span className="italic">a character</span> out.
               </>
             }
-            intro="Signary recognises static fingerspelling handshapes and builds text from them, one confirmed gesture at a time."
+            intro="SignSync recognises static fingerspelling handshapes and builds text from them, one confirmed gesture at a time."
           />
 
           <dl className="mt-10 grid gap-0">

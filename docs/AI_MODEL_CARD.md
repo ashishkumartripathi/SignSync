@@ -1,8 +1,8 @@
-# Signary — AI Model Card & Recognition Audit
+# SignSync — AI Model Card & Recognition Audit
 
-Last reconciled: **2026-12-05** (updated for Mission 03) against [`backend/models/registry.json`](../backend/models/registry.json) and the Signary codebase.
+Last reconciled: **2026-12-05** (updated for Mission 03) against [`backend/models/registry.json`](../backend/models/registry.json) and the SignSync codebase.
 
-Signary registers and surfaces three recognition engines. Only **`signary-landmark-core-v1`** is active by default; the inherited **`signary-cnn-v1`** model failed external evaluation at chance level (`3.85%`) and is permanently flagged unusable and blocked from promotion.
+SignSync registers and surfaces three recognition engines. Only **`signary-landmark-core-v1`** is active by default; the inherited **`signary-cnn-v1`** model failed external evaluation at chance level (`3.85%`) and is permanently flagged unusable and blocked from promotion.
 
 ---
 

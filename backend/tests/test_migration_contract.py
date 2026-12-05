@@ -28,11 +28,16 @@ def test_licence_keeps_upstream_attribution() -> None:
     assert "MIT License" in text
 
 
-def test_readme_separates_repository_name_from_product_codename() -> None:
+def test_readme_names_the_product_signsync() -> None:
+    """The product and the repository share one name as of the 2026-12-05 rename.
+
+    Replaces the earlier assertion that the README must describe Signary as an
+    unapproved codename; that premise was retired by ADR-002.
+    """
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "SignSync" in readme, "README must name the canonical repository"
-    lowered = readme.lower()
-    assert "codename" in lowered, "README must state Signary is an unapproved codename"
+    assert readme.startswith("# SignSync"), "README heading must be the product name"
+    assert "github.com/ashishkumartripathi/SignSync" in readme
+    assert "Signary is a working codename" not in readme
     # The migrated README kept stale counts from the SIGN baseline; counts belong
     # in the testing report, where the command that produced them is recorded.
     assert "3.85%" in readme, "README must disclose the failed CNN evaluation"

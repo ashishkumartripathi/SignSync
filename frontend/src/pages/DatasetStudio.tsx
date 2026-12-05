@@ -161,7 +161,7 @@ export default function DatasetStudio() {
       <header className="sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur-md">
         <div className="container-page flex h-14 items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Link to="/" aria-label="Signary home">
+            <Link to="/" aria-label="SignSync home">
               <Logo size={26} />
             </Link>
             <span className="hidden h-4 w-px bg-line sm:block" aria-hidden="true" />

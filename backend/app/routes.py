@@ -86,7 +86,7 @@ def gestures(
             "supportsGrammar": False,
             "supportsFacialExpression": False,
             "notes": (
-                "Signary recognises static handshapes only. ASL grammar, non-manual "
+                "SignSync recognises static handshapes only. ASL grammar, non-manual "
                 "markers, spatial reference and motion are outside its scope."
             ),
         },

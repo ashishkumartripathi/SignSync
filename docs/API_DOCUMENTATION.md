@@ -1,4 +1,4 @@
-# Signary — API Documentation
+# SignSync — API Documentation
 
 - **Framework**: FastAPI (`app.main:app`) served by Uvicorn (default `http://127.0.0.1:8000`)
 - **API Prefix**: `/api/v1`

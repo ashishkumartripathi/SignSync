@@ -1,4 +1,4 @@
-"""Uvicorn launcher for the Signary FastAPI application (port 8000)."""
+"""Uvicorn launcher for the SignSync FastAPI application (port 8000)."""
 
 from __future__ import annotations
 

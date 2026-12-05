@@ -1,10 +1,28 @@
-# Signary — Testing & Verification Report
+# SignSync — Testing & Verification Report
 
 Last updated: **2026-12-05** (SignSync issue #2 migration: fresh run in a new virtualenv). All results below strictly separate **Verified**, **Synthetic-only / Partially verified**, **Not verified**, and **Failed** checks based solely on direct runs in this workspace.
 
 ---
 
-## 0. Fresh SignSync run (2026-12-05)
+## 0. Product rename verification (2026-12-05)
+
+The product was renamed from Signary to SignSync on branch `feature/signsync-product-rebrand`. The rename touched UI text, page metadata, API titles, CLI help, and current documentation. It deliberately did **not** touch model ids, `SIGNARY_*` environment variables, or the npm package name.
+
+| Check | Method | Result |
+| --- | --- | --- |
+| Browser title | `GET /` HTML `<title>` | contains `SignSync` |
+| Landing page | rendered HTML from the built bundle | contains `SignSync`, no `Signary` |
+| Recognition Studio | `/app` bundle chunk | contains `SignSync` |
+| Dataset Studio | `/dataset` bundle chunk | contains `SignSync` |
+| API titles | `/api`, `/api/v1/gestures` | `SignSync API` |
+| Backend suite | `pytest` | unchanged pass count, see §1 |
+| Frontend | `tsc -b`, `vitest run`, `npm run build` | unchanged pass counts, see §1 |
+
+Remaining `Signary` occurrences are enumerated with their reason in `docs/BRAND.md` §5 and in the completion report for this change: they are historical provenance, internal compatibility identifiers, or real branch names.
+
+---
+
+## 0b. Fresh SignSync run (2026-12-05)
 
 Every number in this section was produced on `feature/sign-main-integration` after migrating the application state from SIGN. Results carried over from the SIGN baseline are labelled as such and are not evidence for this repository.
 

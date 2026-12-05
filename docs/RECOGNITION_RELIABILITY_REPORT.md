@@ -1,6 +1,6 @@
-# Signary — Recognition Reliability Report (Mission 03)
+# SignSync — Recognition Reliability Report (Mission 03)
 
-Last updated: **2026-12-05**. This report documents the pipeline audit, profiling measurements, implemented reliability improvements, verification evidence, and remaining limitations for Signary's `landmark_core` workflow.
+Last updated: **2026-12-05**. This report documents the pipeline audit, profiling measurements, implemented reliability improvements, verification evidence, and remaining limitations for SignSync's `landmark_core` workflow.
 
 ---
 

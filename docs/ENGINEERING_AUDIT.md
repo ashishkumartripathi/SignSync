@@ -1,6 +1,8 @@
-# Signary — Engineering Audit
+# SignSync — Engineering Audit
 
 Last reconciled: **2026-12-05**. This document replaces earlier conflicting SignScribe vs. Signary audits and classifies every inherited module and training pipeline strictly against verified repository behavior.
+
+> **Naming note (2026-12-05).** The product is now **SignSync**. Statements below that say "Signary" record the name in force when that audit was performed, and the migration narrative refers to the SIGN branches by their real names (`feature/signary-initial`). They are historical facts and are left unedited.
 
 ---
 

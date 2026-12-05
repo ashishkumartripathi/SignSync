@@ -6,7 +6,7 @@ interface LogoProps {
 }
 
 /**
- * Signary mark: a palm with four fingers, one fingertip in signal orange — the
+ * SignSync mark: a palm with four fingers, one fingertip in signal orange — the
  * single point where a handshape becomes a character. Drawn from scratch on a
  * 32-unit grid so it stays legible down to 20px and at favicon size.
  */
@@ -45,7 +45,7 @@ export default function Logo({ size = 30, withWordmark = true, className = '', t
             tone === 'dark' ? 'text-ink' : 'text-paper-card'
           }`}
         >
-          Signary
+          SignSync
         </span>
       )}
     </span>

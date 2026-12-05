@@ -1,4 +1,4 @@
-"""Repeatable evaluation workflow for Signary landmark recognition engines.
+"""Repeatable evaluation workflow for SignSync landmark recognition engines.
 
 Strictly separates real consented human recordings (evaluated end-to-end from saved
 images through HandDetector -> normalization -> classifier) from synthetic sanity
@@ -367,7 +367,7 @@ def evaluate_consented_dataset(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate Signary landmark engine on consented recordings.")
+    parser = argparse.ArgumentParser(description="Evaluate SignSync landmark engine on consented recordings.")
     parser.add_argument("--dataset-dir", type=Path, required=True, help="Path containing manifest.jsonl and images.")
     parser.add_argument("--engine", choices=["landmark_core", "landmark_ml"], default="landmark_core")
     parser.add_argument("--ml-artifact", type=Path, default=None, help="Required if --engine landmark_ml.")
