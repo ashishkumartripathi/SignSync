@@ -1,76 +1,340 @@
 /**
- * The twelve gestures this build supports, each with a schematic hand and its
- * known failure mode. Selection is a real state: picking a card marks it as the
- * gesture being studied, it does not pretend to run recognition.
+ * The ASL expression library.
+ *
+ * A list and a detail panel, driven entirely by `asl/catalogue.js`. Selecting an
+ * entry loads its pose or its verified keyframe sequence into one 3D viewer —
+ * the viewer is created once and re-pointed, so rotating the camera survives a
+ * change of sign.
  */
 
-import { api } from '../api.js'
+import { CATEGORIES, EXPRESSIONS, LANGUAGE, RECOGNITION, SHAPES, byId, matches, summary } from '../asl/catalogue.js'
+import { animationFor } from '../asl/animations.js'
+import { POSES } from '../asl/poses.js'
+import { createViewer } from '../asl/viewer.js'
 import { handGlyph, icon } from '../icons.js'
 import { el } from '../ui.js'
 
+const STATUS_TEXT = {
+  [RECOGNITION.STATIC]: 'Read by the existing engine',
+  [RECOGNITION.DYNAMIC]: 'Movement signs are not recognised yet',
+  [RECOGNITION.TWO_HAND]: 'Two-handed signs are not recognised yet',
+  [RECOGNITION.PHRASE]: 'Phrases and sequences are not recognised yet',
+  [RECOGNITION.PENDING]: 'Research pending',
+}
+
+const VERIFY_TEXT = {
+  verified: 'Verified against the cited source',
+  partially_verified: 'Partly verified — see notes',
+  unresolved: 'Unresolved',
+}
+
 export function ShapesView() {
-  const grid = el('div', { class: 'grid-cards' }, el('div', { class: 'empty' }, 'Loading gestures…'))
-  const count = el('span', { class: 'small muted' }, '')
-  const announce = el('p', { class: 'sr-only', 'aria-live': 'polite' })
-  const filter = el('input', {
-    class: 'input',
-    type: 'search',
-    placeholder: 'Search by name or token',
-    'aria-label': 'Search gestures',
+  let query = ''
+  let category = 'all'
+  let shape = 'all'
+  let selectedId = EXPRESSIONS[0].id
+
+  const counts = summary()
+
+  // ------------------------------------------------------------- the viewer
+  const canvas = el('canvas', { class: 'asl__canvas', 'aria-label': 'Interactive three-dimensional hand model' })
+  const timeline = el('input', {
+    class: 'asl__timeline',
+    type: 'range',
+    min: '0',
+    max: '1000',
+    value: '0',
+    'aria-label': 'Animation position',
+    oninput: (event) => viewer.seek(Number(event.target.value) / 1000),
+  })
+  const playBtn = el('button', { class: 'btn btn--small', type: 'button' })
+  const replayBtn = el('button', { class: 'btn btn--small', type: 'button' }, icon('refresh', { size: 14 }), 'Replay')
+  const startBtn = el('button', { class: 'btn btn--small btn--quiet', type: 'button' }, 'Start pose')
+  const endBtn = el('button', { class: 'btn btn--small btn--quiet', type: 'button' }, 'End pose')
+  const motionNote = el('p', { class: 'asl__motion' })
+
+  const viewer = createViewer(canvas, {
+    onTick: ({ t, playing, hasAnimation }) => {
+      timeline.value = String(Math.round(t * 1000))
+      timeline.disabled = !hasAnimation
+      playBtn.replaceChildren(
+        icon(playing ? 'pause' : 'play', { size: 14 }),
+        playing ? 'Pause' : 'Play',
+      )
+      playBtn.disabled = !hasAnimation
+      replayBtn.disabled = !hasAnimation
+      startBtn.disabled = !hasAnimation
+      endBtn.disabled = !hasAnimation
+    },
   })
 
-  let shapes = []
-  let selected = null
+  // ------------------------------------------------------------------- list
+  const list = el('div', { class: 'asl__list', role: 'list' })
+  const countLabel = el('span', { class: 'small muted' })
+  const search = el('input', {
+    class: 'input',
+    type: 'search',
+    placeholder: 'Search expressions',
+    'aria-label': 'Search expressions',
+    oninput: (event) => {
+      query = event.target.value
+      renderList()
+    },
+  })
 
-  function renderCards() {
-    const query = filter.value.trim().toLowerCase()
-    const visible = shapes.filter(
-      (shape) =>
-        !query ||
-        shape.label.toLowerCase().includes(query) ||
-        shape.id.toLowerCase().includes(query) ||
-        String(shape.token || '').toLowerCase().includes(query),
+  const categoryRow = el('div', { class: 'asl__filters', role: 'group', 'aria-label': 'Filter by category' })
+  for (const item of CATEGORIES) {
+    categoryRow.append(
+      el(
+        'button',
+        {
+          class: 'asl__chip',
+          type: 'button',
+          'aria-pressed': item.id === 'all' ? 'true' : 'false',
+          dataset: { filter: item.id },
+          onclick: () => {
+            category = item.id
+            syncFilters()
+            renderList()
+          },
+        },
+        item.label,
+      ),
     )
+  }
 
-    count.textContent = query
-      ? `${visible.length} of ${shapes.length} gestures`
-      : `${shapes.length} gestures · all static · one hand`
+  const shapeRow = el('div', { class: 'asl__filters', role: 'group', 'aria-label': 'Filter by sign type' })
+  for (const item of SHAPES) {
+    shapeRow.append(
+      el(
+        'button',
+        {
+          class: 'asl__chip asl__chip--soft',
+          type: 'button',
+          'aria-pressed': item.id === 'all' ? 'true' : 'false',
+          dataset: { shape: item.id },
+          onclick: () => {
+            shape = item.id
+            syncFilters()
+            renderList()
+          },
+        },
+        item.label,
+      ),
+    )
+  }
+
+  function syncFilters() {
+    for (const node of categoryRow.children) {
+      node.setAttribute('aria-pressed', node.dataset.filter === category ? 'true' : 'false')
+    }
+    for (const node of shapeRow.children) {
+      node.setAttribute('aria-pressed', node.dataset.shape === shape ? 'true' : 'false')
+    }
+  }
+
+  function renderList() {
+    const visible = EXPRESSIONS.filter((entry) => matches(entry, { query, category, shape }))
+    countLabel.textContent = `${visible.length} of ${counts.total} expressions · ${LANGUAGE}`
 
     if (!visible.length) {
-      grid.replaceChildren(el('div', { class: 'empty' }, `No gesture matches “${filter.value.trim()}”.`))
+      list.replaceChildren(el('div', { class: 'empty' }, 'No expression matches those filters.'))
       return
     }
 
-    grid.replaceChildren(
-      ...visible.map((shape) => {
-        const pressed = selected === shape.id
-        const token = shape.token && shape.token.trim() ? shape.token : 'space'
+    list.replaceChildren(
+      ...visible.map((entry) => {
+        const active = entry.id === selectedId
         return el(
           'button',
           {
-            class: 'card',
+            class: 'asl__item',
             type: 'button',
-            'aria-pressed': pressed ? 'true' : 'false',
-            onclick: () => {
-              selected = pressed ? null : shape.id
-              renderCards()
-              announce.textContent = pressed ? 'Selection cleared' : `${shape.label} selected`
-            },
+            role: 'listitem',
+            'aria-pressed': active ? 'true' : 'false',
+            onclick: () => select(entry.id),
           },
-          el('span', { class: 'card__glyph' }, handGlyph(shape.id, { width: 44, height: 52 })),
+          el('span', { class: 'asl__glyph' }, handGlyph(entry.id, { width: 34, height: 40 })),
           el(
             'span',
-            {},
-            el('span', { class: 'card__name' }, shape.label, el('span', { class: 'card__token' }, token)),
-            el('span', { class: 'card__desc' }, shape.description || ''),
-            shape.limitation
-              ? el('span', { class: 'card__limit' }, icon('alert', { size: 13 }), el('span', {}, shape.limitation))
-              : null,
+            { class: 'asl__itemText' },
+            el('span', { class: 'asl__itemName' }, entry.label),
+            el('span', { class: 'asl__itemGloss' }, entry.asl_gloss),
           ),
+          el('span', {
+            class: 'asl__dot',
+            dataset: { verify: entry.verification },
+            title: VERIFY_TEXT[entry.verification],
+            'aria-label': VERIFY_TEXT[entry.verification],
+          }),
         )
       }),
     )
   }
+
+  // ----------------------------------------------------------------- detail
+  const detail = el('article', { class: 'asl__detail', 'aria-live': 'polite' })
+
+  function select(id) {
+    selectedId = id
+    const entry = byId(id)
+    renderList()
+    renderDetail(entry)
+    const animation = animationFor(entry)
+    if (animation) {
+      viewer.setAnimation(animation, entry.hand_count > 1)
+      motionNote.textContent = animation.loop
+        ? 'Loops: the source describes a repeated movement.'
+        : 'Plays once: the source describes a single movement.'
+    } else {
+      viewer.setStatic(POSES[entry.pose] || POSES.flat_open, entry.hand_count > 1)
+      motionNote.textContent = 'Static handshape — there is no movement to play. Rotate the model to inspect it.'
+    }
+  }
+
+  function renderDetail(entry) {
+    const animation = animationFor(entry)
+    const index = EXPRESSIONS.findIndex((item) => item.id === entry.id)
+    const previous = EXPRESSIONS[(index - 1 + EXPRESSIONS.length) % EXPRESSIONS.length]
+    const next = EXPRESSIONS[(index + 1) % EXPRESSIONS.length]
+
+    detail.replaceChildren(
+      el(
+        'header',
+        { class: 'asl__head' },
+        el('p', { class: 'eyebrow' }, `${LANGUAGE} · ${entry.category}`),
+        el('h2', { class: 'asl__title' }, entry.label),
+        el('p', { class: 'asl__gloss' }, entry.asl_gloss),
+        el(
+          'div',
+          { class: 'chips' },
+          el('span', { class: 'chip', dataset: { tone: entry.verification === 'verified' ? 'ok' : 'warn' } },
+            icon(entry.verification === 'verified' ? 'check' : 'alert', { size: 13 }),
+            el('span', {}, VERIFY_TEXT[entry.verification]),
+          ),
+          el('span', { class: 'chip' }, `${entry.hand_count} hand${entry.hand_count > 1 ? 's' : ''}`),
+          el('span', { class: 'chip' }, entry.sign_type === 'phrase' ? 'Phrase' : 'Single sign'),
+        ),
+      ),
+
+      el(
+        'section',
+        { class: 'asl__viewer', 'aria-label': 'Three-dimensional hand model' },
+        el('div', { class: 'asl__stageWrap' }, canvas,
+          el('span', { class: 'asl__viewportBadge' }, 'Model · not live detection'),
+        ),
+        el(
+          'div',
+          { class: 'asl__controls' },
+          playBtn,
+          replayBtn,
+          startBtn,
+          endBtn,
+          el('span', { class: 'asl__spacer' }),
+          el('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => viewer.setView('front') }, 'Front'),
+          el('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => viewer.setView('back') }, 'Back'),
+          el('button', { class: 'btn btn--small btn--quiet', type: 'button', onclick: () => viewer.resetCamera() }, 'Reset'),
+        ),
+        timeline,
+        motionNote,
+        el('p', { class: 'asl__hint' }, 'Drag to rotate · scroll or pinch to zoom'),
+      ),
+
+      el(
+        'div',
+        { class: 'asl__cols' },
+        el(
+          'section',
+          {},
+          el('h3', {}, 'Meaning and usage'),
+          el('p', { class: 'asl__body' }, entry.meaning),
+          el('p', { class: 'asl__body asl__body--muted' }, entry.usage),
+        ),
+        el(
+          'section',
+          {},
+          el('h3', {}, 'Hand configuration'),
+          el(
+            'dl',
+            { class: 'asl__params' },
+            pair('Dominant hand', entry.hand_configuration),
+            pair('Non-dominant hand', entry.hand_configuration_secondary || (entry.hand_count > 1 ? 'See sources — described with the dominant hand' : 'None (one-handed)')),
+            pair('Starting position', entry.starting_pose),
+            pair('Palm orientation', entry.palm_orientation),
+            pair('Contact', entry.contact_points),
+            pair('Repetition', entry.repetition),
+            pair('Non-manual', entry.non_manual),
+          ),
+        ),
+      ),
+
+      el(
+        'section',
+        {},
+        el('h3', {}, 'Movement'),
+        el('p', { class: 'asl__body' }, entry.movement),
+      ),
+
+      el(
+        'section',
+        { class: 'asl__recognition' },
+        el('h3', {}, 'Recognition status'),
+        el(
+          'div',
+          { class: 'chips' },
+          el('code', { class: 'asl__enum', dataset: { tone: 'on' } }, RECOGNITION.VISUALISATION),
+          el('code', { class: 'asl__enum', dataset: { tone: entry.recognition_status === RECOGNITION.STATIC ? 'on' : 'off' } }, entry.recognition_status),
+        ),
+        el('p', { class: 'asl__body' }, entry.recognition_note),
+        el('p', { class: 'asl__body asl__body--muted' },
+          entry.recognition_status === RECOGNITION.STATIC
+            ? 'This is the one expression in the library the twelve-shape engine can read today.'
+            : 'The 3D viewer is a visualisation. It is not evidence that the engine recognises this sign.',
+        ),
+      ),
+
+      // Spread rather than a bare conditional: replaceChildren turns `null` into
+      // the literal text "null" on the page.
+      ...(entry.notes
+        ? [el('section', {}, el('h3', {}, 'Notes'), el('p', { class: 'asl__body asl__body--muted' }, entry.notes))]
+        : []),
+
+      el(
+        'section',
+        {},
+        el('h3', {}, 'Sources'),
+        el(
+          'ul',
+          { class: 'asl__sources' },
+          ...entry.sources.map((source) =>
+            el('li', {},
+              el('a', { href: source.url, target: '_blank', rel: 'noreferrer noopener' }, source.title, icon('arrow-right', { size: 13 })),
+              el('span', { class: 'asl__sourceKind' }, source.kind),
+            ),
+          ),
+        ),
+      ),
+
+      el(
+        'nav',
+        { class: 'asl__pager', 'aria-label': 'Expression navigation' },
+        el('button', { class: 'btn btn--small', type: 'button', onclick: () => select(previous.id) }, '← ' + previous.label),
+        el('button', { class: 'btn btn--small', type: 'button', onclick: () => select(next.id) }, next.label + ' →'),
+      ),
+    )
+  }
+
+  function pair(term, value) {
+    return el('div', { class: 'asl__pair' }, el('dt', {}, term), el('dd', {}, value))
+  }
+
+  playBtn.addEventListener('click', () => {
+    if (viewer.playing) viewer.pause()
+    else viewer.play()
+  })
+  replayBtn.addEventListener('click', () => viewer.replay())
+  startBtn.addEventListener('click', () => viewer.seek(0))
+  endBtn.addEventListener('click', () => viewer.seek(1))
 
   const element = el(
     'div',
@@ -78,30 +342,46 @@ export function ShapesView() {
     el(
       'header',
       { class: 'page__head' },
-      el('p', { class: 'eyebrow' }, 'Reference'),
-      el('h1', {}, 'The twelve gestures.'),
+      el('p', { class: 'eyebrow' }, 'Library'),
+      el('h1', {}, 'Nineteen ASL expressions.'),
       el(
         'p',
         { class: 'lede' },
-        'A closed vocabulary, chosen because each shape is separable from a single frame with one hand. The limits line is part of the definition, not a disclaimer bolted on afterwards.',
+        'Each entry states its handshape, movement and orientation from a cited source, and whether this build can recognise it. The 3D model is a visualisation of the description — not a recording and not live detection.',
+      ),
+      el(
+        'div',
+        { class: 'chips asl__summary' },
+        el('span', { class: 'chip' }, `${counts.total} expressions`),
+        el('span', { class: 'chip' }, `${counts.verified} verified`),
+        counts.partial ? el('span', { class: 'chip', dataset: { tone: 'warn' } }, `${counts.partial} partly verified`) : null,
+        el('span', { class: 'chip' }, '1 recognised today'),
+        el('span', { class: 'chip', dataset: { tone: 'active' } }, LANGUAGE),
       ),
     ),
-    el('div', { class: 'toolbar' }, el('div', { class: 'field' }, icon('search', { size: 16 }), filter), count),
-    grid,
-    announce,
+    el(
+      'div',
+      { class: 'asl' },
+      el(
+        'aside',
+        { class: 'asl__sidebar', 'aria-label': 'Expression list' },
+        el('div', { class: 'asl__search' }, icon('search', { size: 16 }), search),
+        categoryRow,
+        shapeRow,
+        countLabel,
+        list,
+      ),
+      detail,
+    ),
   )
 
-  filter.addEventListener('input', renderCards)
+  renderList()
+  select(selectedId)
 
-  api
-    .shapes()
-    .then((payload) => {
-      shapes = payload.shapes || []
-      renderCards()
-    })
-    .catch((error) => {
-      grid.replaceChildren(el('div', { class: 'empty' }, `Could not load gestures: ${error.message}`))
-    })
-
-  return { element, dispose() {} }
+  return {
+    element,
+    dispose() {
+      viewer.dispose()
+    },
+  }
 }

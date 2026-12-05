@@ -1,0 +1,90 @@
+{
+  "base": "http://127.0.0.1:8133",
+  "at": "2026-12-05T18:29:44.899Z",
+  "checks": [
+    {
+      "check": "canvas-webgl",
+      "canvas": true,
+      "width": 796,
+      "height": 398,
+      "cssW": 796,
+      "cssH": 398,
+      "gl": true,
+      "pass": true
+    },
+    {
+      "check": "catalogue-count",
+      "items": 19,
+      "pass": true
+    },
+    {
+      "check": "canvas-rendering",
+      "frames": 109,
+      "pass": true
+    },
+    {
+      "check": "animation-plays",
+      "timelineBefore": "0",
+      "timelineAfter": "478",
+      "motion": "Loops: the source describes a repeated movement.",
+      "pass": true
+    },
+    {
+      "check": "pause-holds",
+      "stillA": "622",
+      "stillB": "622",
+      "pass": true
+    },
+    {
+      "check": "static-entry",
+      "playDisabled": true,
+      "statuses": [
+        "VISUALISATION_AVAILABLE",
+        "STATIC_RECOGNITION_SUPPORTED"
+      ],
+      "pass": true
+    },
+    {
+      "check": "filter-two-handed",
+      "count": 8,
+      "pass": true
+    },
+    {
+      "check": "search",
+      "count": 1,
+      "pass": true
+    },
+    {
+      "check": "overflow-desktop",
+      "overflow": false,
+      "pass": true
+    },
+    {
+      "check": "overflow-laptop",
+      "overflow": false,
+      "pass": true
+    },
+    {
+      "check": "overflow-tablet",
+      "overflow": false,
+      "pass": true
+    },
+    {
+      "check": "overflow-mobile-wide",
+      "overflow": false,
+      "pass": true
+    },
+    {
+      "check": "overflow-mobile",
+      "overflow": false,
+      "pass": true
+    },
+    {
+      "check": "console",
+      "errors": 0,
+      "pass": true
+    }
+  ],
+  "consoleErrors": [],
+  "failed": []
+}
