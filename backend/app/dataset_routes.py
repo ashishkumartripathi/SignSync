@@ -9,8 +9,11 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from .dataset.annotations import AnnotationError, AnnotationLedger
 from .dataset.consent import ConsentError
+from .dataset.sessions import RecordingSessionManager, SessionError
 from .dataset.store import DatasetError, validate_safe_identifier
+from .dataset.versioning import DatasetVersionManager, VersioningError
 from .errors import ApiError, ConflictError, Forbidden, InvalidRequest
 from .model_registry import RegistryError
 from .privacy_audit import SecurityAuditLog
@@ -144,10 +147,61 @@ class SampleCaptureRequest(BaseModel):
     consent_version: str = Field(default="1.0", min_length=1, max_length=64)
     allow_reconsent: bool = False
     allow_duplicates: bool = False
+    data_source: str = Field(default="human", min_length=1, max_length=16)
     lighting: str | None = Field(default=None, max_length=64)
     background: str | None = Field(default=None, max_length=64)
     distance_tag: str | None = Field(default=None, max_length=64)
     image_base64: str = Field(min_length=32)
+
+
+class SessionCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dataset_id: str = Field(default="local_custom", min_length=1, max_length=64)
+    participant_id: str = Field(min_length=1, max_length=64)
+    target_label: str = Field(min_length=1, max_length=64)
+    purpose: str = Field(default="landmark_training", min_length=1, max_length=64)
+    source_mode: str = Field(default="human", min_length=1, max_length=16)
+    consent_granted: bool = False
+    consent_version: str = Field(default="1.0", min_length=1, max_length=64)
+    allow_reconsent: bool = False
+    session_id: str | None = Field(default=None, max_length=64)
+    camera_metadata: dict[str, Any] | None = None
+
+
+class SessionTransitionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    new_status: str = Field(min_length=1, max_length=32)
+    note: str = Field(default="", max_length=128)
+
+
+class AnnotationCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dataset_id: str = Field(min_length=1, max_length=64)
+    sample_id: str = Field(min_length=1, max_length=64)
+    annotator_id: str = Field(min_length=1, max_length=64)
+    assigned_label: str | None = Field(default=None, max_length=64)
+    annotation_state: str = Field(default="labeled", min_length=1, max_length=32)
+    truth_source: str = Field(default="human_annotator", min_length=1, max_length=32)
+    confidence_self_report: float | None = Field(default=None, ge=0.0, le=1.0)
+    notes: str = Field(default="", max_length=256)
+    adjudicated_from_ids: list[str] | None = None
+
+
+class DatasetVersionPublishRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version_id: str | None = Field(default=None, max_length=64)
+    data_source: str = Field(default="human_consented", min_length=1, max_length=32)
+    require_annotations: bool = True
+    split_seed: int = Field(default=42, ge=0, le=2**31 - 1)
+    train_ratio: float = Field(default=0.70, gt=0.0, lt=1.0)
+    val_ratio: float = Field(default=0.15, gt=0.0, lt=1.0)
+    test_ratio: float = Field(default=0.15, gt=0.0, lt=1.0)
+    near_duplicate_threshold: float = Field(default=0.015, ge=0.0, le=1.0)
+    require_full_class_coverage: bool = False
 
 
 class ConsentGrantRequest(BaseModel):
@@ -182,8 +236,11 @@ class RetentionPurgeRequest(BaseModel):
 class TrainRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    version_id: str | None = Field(default=None, max_length=64)
     min_test_f1: float = Field(default=0.70, ge=0.1, le=1.0)
     auto_promote: bool = False
+    seed: int = Field(default=42, ge=0, le=2**31 - 1)
+    near_duplicate_threshold: float = Field(default=0.0, ge=0.0, le=1.0)
 
 
 class RollbackRequest(BaseModel):
@@ -275,6 +332,7 @@ def add_dataset_sample(payload: SampleCaptureRequest, request: Request) -> dict[
         allowed_mime=settings.allowed_mime_types,
     )
 
+    sessions_mgr = RecordingSessionManager(settings.data_dir, consent=store.consent)
     try:
         saved = store.add_sample(
             dataset_id=safe_ds,
@@ -290,6 +348,10 @@ def add_dataset_sample(payload: SampleCaptureRequest, request: Request) -> dict[
             consent_purpose=payload.consent_purpose,
             consent_version=payload.consent_version,
             allow_reconsent=payload.allow_reconsent,
+            data_source=payload.data_source,
+        )
+        sessions_mgr.record_capture_outcome(
+            safe_session, accepted=True, sample_id=saved["sample_id"]
         )
         _get_audit(request).record(
             event_type="dataset_capture",
@@ -305,6 +367,9 @@ def add_dataset_sample(payload: SampleCaptureRequest, request: Request) -> dict[
         )
         return {"saved": saved}
     except (DatasetError, ConsentError) as exc:
+        sessions_mgr.record_capture_outcome(
+            safe_session, accepted=False, rejection_code=exc.code
+        )
         _get_audit(request).record(
             event_type="dataset_capture",
             outcome=f"rejected_{exc.code}",
@@ -395,6 +460,16 @@ def withdraw_consent(payload: ConsentWithdrawRequest, request: Request) -> dict[
             if payload.delete_existing_data
             else None
         )
+        if payload.delete_existing_data:
+            RecordingSessionManager(
+                request.app.state.settings.data_dir, consent=store.consent
+            ).delete_participant_sessions(safe_subject, dataset_id=safe_ds)
+            store.tombstones.record_deletion(
+                subject_id=safe_subject,
+                dataset_id=safe_ds,
+                deleted_samples=deletion["deleted_samples"] if deletion else 0,
+                reason="consent_withdrawal",
+            )
     except (DatasetError, ConsentError) as exc:
         raise ApiError(exc.status_code, exc.code, exc.message) from exc
 
@@ -448,6 +523,15 @@ def delete_subject_samples(
     store = request.app.state.service.dataset_store
     try:
         res = store.delete_subject_data(subject_id, dataset_id=dataset_id)
+        RecordingSessionManager(
+            request.app.state.settings.data_dir, consent=store.consent
+        ).delete_participant_sessions(res["subject_id"], dataset_id=dataset_id)
+        store.tombstones.record_deletion(
+            subject_id=res["subject_id"],
+            dataset_id=dataset_id,
+            deleted_samples=res["deleted_samples"],
+            reason="operator_subject_deletion",
+        )
     except DatasetError as exc:
         raise ApiError(exc.status_code, exc.code, exc.message) from exc
     _get_audit(request).record(
@@ -509,11 +593,241 @@ def list_audit_events(
 
 
 @router.post(
+    "/dataset/sessions",
+    status_code=201,
+    tags=["dataset"],
+    dependencies=[Depends(require_operator_access)],
+    summary="Create a consent-bound human or synthetic recording session",
+)
+def create_recording_session(payload: SessionCreateRequest, request: Request) -> dict[str, Any]:
+    settings = request.app.state.settings
+    store = request.app.state.service.dataset_store
+    mgr = RecordingSessionManager(settings.data_dir, consent=store.consent)
+    try:
+        sess = mgr.create_session(
+            dataset_id=payload.dataset_id,
+            participant_id=payload.participant_id,
+            target_label=payload.target_label,
+            purpose=payload.purpose,
+            source_mode=payload.source_mode,
+            consent_granted=payload.consent_granted,
+            consent_version=payload.consent_version,
+            allow_reconsent=payload.allow_reconsent,
+            camera_metadata=payload.camera_metadata,
+            session_id=payload.session_id,
+        )
+    except SessionError as exc:
+        raise ApiError(exc.status_code, exc.code, exc.message) from exc
+    _get_audit(request).record(
+        event_type="recording_session_created",
+        outcome="created",
+        client_host=request.client.host if request.client else None,
+        details={
+            "session_id": sess["session_id"],
+            "dataset_id": sess["dataset_id"],
+            "source_mode": sess["source_mode"],
+            "consent_id": sess["consent_id"],
+        },
+    )
+    return {"session": sess}
+
+
+@router.get(
+    "/dataset/sessions",
+    tags=["dataset"],
+    dependencies=[Depends(require_operator_access)],
+    summary="List recording sessions (operator-gated)",
+)
+def list_recording_sessions(
+    request: Request,
+    dataset_id: str | None = Query(default=None),
+    participant_id: str | None = Query(default=None),
+) -> dict[str, Any]:
+    settings = request.app.state.settings
+    store = request.app.state.service.dataset_store
+    try:
+        safe_ds = validate_safe_identifier(dataset_id, "dataset_id") if dataset_id else None
+        safe_part = (
+            validate_safe_identifier(participant_id, "participant_id") if participant_id else None
+        )
+    except DatasetError as exc:
+        raise ApiError(exc.status_code, exc.code, exc.message) from exc
+    mgr = RecordingSessionManager(settings.data_dir, consent=store.consent)
+    return {"sessions": mgr.list_sessions(dataset_id=safe_ds, participant_id=safe_part)}
+
+
+@router.post(
+    "/dataset/sessions/{session_id}/transition",
+    tags=["dataset"],
+    dependencies=[Depends(require_operator_access)],
+    summary="Transition a recording session lifecycle state",
+)
+def transition_recording_session(
+    session_id: str, payload: SessionTransitionRequest, request: Request
+) -> dict[str, Any]:
+    settings = request.app.state.settings
+    store = request.app.state.service.dataset_store
+    mgr = RecordingSessionManager(settings.data_dir, consent=store.consent)
+    try:
+        sess = mgr.transition_session(
+            session_id, new_status=payload.new_status, note=payload.note
+        )
+    except SessionError as exc:
+        raise ApiError(exc.status_code, exc.code, exc.message) from exc
+    return {"session": sess}
+
+
+@router.post(
+    "/dataset/annotations",
+    status_code=201,
+    tags=["dataset"],
+    dependencies=[Depends(require_operator_access)],
+    summary="Append a human ground-truth annotation or adjudication revision",
+)
+def add_sample_annotation(payload: AnnotationCreateRequest, request: Request) -> dict[str, Any]:
+    settings = request.app.state.settings
+    ledger = AnnotationLedger(settings.data_dir)
+    try:
+        entry = ledger.add_annotation(
+            dataset_id=payload.dataset_id,
+            sample_id=payload.sample_id,
+            annotator_id=payload.annotator_id,
+            assigned_label=payload.assigned_label,
+            annotation_state=payload.annotation_state,
+            truth_source=payload.truth_source,
+            confidence_self_report=payload.confidence_self_report,
+            notes=payload.notes,
+            adjudicated_from_ids=payload.adjudicated_from_ids,
+        )
+    except AnnotationError as exc:
+        raise ApiError(exc.status_code, exc.code, exc.message) from exc
+    _get_audit(request).record(
+        event_type="dataset_annotation_added",
+        outcome="recorded",
+        client_host=request.client.host if request.client else None,
+        details={
+            "dataset_id": entry["dataset_id"],
+            "sample_id": entry["sample_id"],
+            "annotation_version": entry["annotation_version"],
+            "truth_source": entry["truth_source"],
+        },
+    )
+    return {"annotation": entry}
+
+
+@router.get(
+    "/dataset/{dataset_id}/annotations",
+    tags=["dataset"],
+    dependencies=[Depends(require_operator_access)],
+    summary="Inspect dataset annotation resolution and disagreement counts",
+)
+def summarize_dataset_annotations(dataset_id: str, request: Request) -> dict[str, Any]:
+    settings = request.app.state.settings
+    ledger = AnnotationLedger(settings.data_dir)
+    try:
+        return ledger.summarize_dataset(dataset_id)
+    except AnnotationError as exc:
+        raise ApiError(exc.status_code, exc.code, exc.message) from exc
+
+
+@router.get(
+    "/dataset/{dataset_id}/annotations/{sample_id}/history",
+    tags=["dataset"],
+    dependencies=[Depends(require_operator_access)],
+    summary="Inspect append-only annotation history for one sample",
+)
+def get_sample_annotation_history(
+    dataset_id: str, sample_id: str, request: Request
+) -> dict[str, Any]:
+    settings = request.app.state.settings
+    ledger = AnnotationLedger(settings.data_dir)
+    try:
+        history = ledger.get_sample_history(dataset_id, sample_id)
+    except (AnnotationError, DatasetError) as exc:
+        raise ApiError(exc.status_code, exc.code, exc.message) from exc
+    return {"dataset_id": dataset_id, "sample_id": sample_id, "history": history}
+
+
+@router.post(
+    "/dataset/{dataset_id}/versions",
+    status_code=201,
+    tags=["dataset"],
+    dependencies=[Depends(require_operator_access)],
+    summary="Publish an immutable, hash-verified dataset version with participant-independent splits",
+)
+def publish_dataset_version(
+    dataset_id: str, payload: DatasetVersionPublishRequest, request: Request
+) -> dict[str, Any]:
+    settings = request.app.state.settings
+    store = request.app.state.service.dataset_store
+    vm = DatasetVersionManager(settings.data_dir)
+    try:
+        version = vm.publish_version(
+            store=store,
+            dataset_id=dataset_id,
+            version_id=payload.version_id,
+            data_source=payload.data_source,
+            require_annotations=payload.require_annotations,
+            split_seed=payload.split_seed,
+            train_ratio=payload.train_ratio,
+            val_ratio=payload.val_ratio,
+            test_ratio=payload.test_ratio,
+            near_duplicate_threshold=payload.near_duplicate_threshold,
+            require_full_class_coverage=payload.require_full_class_coverage,
+        )
+    except (VersioningError, DatasetError) as exc:
+        raise ApiError(exc.status_code, exc.code, exc.message) from exc
+    _get_audit(request).record(
+        event_type="dataset_version_published",
+        outcome="published",
+        client_host=request.client.host if request.client else None,
+        details={
+            "dataset_id": dataset_id,
+            "dataset_version_id": version["dataset_version_id"],
+            "included_sample_count": version["included_sample_count"],
+            "excluded_count": version["excluded_count"],
+            "manifest_sha256": version["manifest_sha256"],
+        },
+    )
+    return {"version": version}
+
+
+@router.get(
+    "/dataset/{dataset_id}/versions",
+    tags=["dataset"],
+    dependencies=[Depends(require_operator_access)],
+    summary="List published dataset versions",
+)
+def list_dataset_versions(dataset_id: str, request: Request) -> dict[str, Any]:
+    vm = DatasetVersionManager(request.app.state.settings.data_dir)
+    try:
+        return {"dataset_id": dataset_id, "versions": vm.list_versions(dataset_id)}
+    except (VersioningError, DatasetError) as exc:
+        raise ApiError(exc.status_code, exc.code, exc.message) from exc
+
+
+@router.get(
+    "/dataset/{dataset_id}/versions/{version_id}/verify",
+    tags=["dataset"],
+    dependencies=[Depends(require_operator_access)],
+    summary="Verify published dataset version manifest SHA-256, splits, and artifact digests",
+)
+def verify_dataset_version(dataset_id: str, version_id: str, request: Request) -> dict[str, Any]:
+    settings = request.app.state.settings
+    store = request.app.state.service.dataset_store
+    vm = DatasetVersionManager(settings.data_dir)
+    try:
+        return vm.verify_version(dataset_id, version_id, store=store, verify_disk_files=True)
+    except (VersioningError, DatasetError) as exc:
+        raise ApiError(exc.status_code, exc.code, exc.message) from exc
+
+
+@router.post(
     "/dataset/{dataset_id}/train",
     status_code=201,
     tags=["dataset"],
     dependencies=[Depends(require_operator_access)],
-    summary="Train and evaluate a landmark ML model on a local dataset",
+    summary="Train and evaluate a landmark ML model on a local dataset or immutable version",
 )
 def train_dataset(dataset_id: str, payload: TrainRequest, request: Request) -> dict[str, Any]:
     service = request.app.state.service
@@ -525,8 +839,11 @@ def train_dataset(dataset_id: str, payload: TrainRequest, request: Request) -> d
             store=service.dataset_store,
             registry=service.registry,
             dataset_id=dataset_id,
+            version_id=payload.version_id,
             min_test_f1=payload.min_test_f1,
             auto_promote=payload.auto_promote,
+            seed=payload.seed,
+            near_duplicate_threshold=payload.near_duplicate_threshold,
         )
         if outcome.get("auto_promoted"):
             service.refresh_registry()

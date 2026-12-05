@@ -300,6 +300,7 @@ class ModelRegistry:
             raise RegistryError(f"Model id {model_id!r} already exists.")
 
         sha = compute_sha256(artifact_abs)
+        is_calibrated = bool(training_config.get("empirically_calibrated", False))
         raw_entry = {
             "id": model_id,
             "version": version,
@@ -312,18 +313,27 @@ class ModelRegistry:
             "usable": bool(validated),
             "validated": bool(validated),
             "trained": True,
-            "calibrated": False,
+            "calibrated": is_calibrated,
             "createdAt": datetime.now(timezone.utc).isoformat(),
             "artifactPath": artifact_rel_path,
             "rawClasses": classes,
             "sha256": {"pickle": sha},
             "provenance": {
-                "origin": "Locally trained via Signary dataset pipeline",
+                "origin": "Locally trained via SignSync dataset pipeline",
                 "datasetVersion": dataset_version,
+                "splitVersionId": training_config.get("split_version_id"),
+                "dataSource": training_config.get("data_source", "unspecified"),
+                "humanEvaluationConducted": bool(
+                    training_config.get("human_evaluation_conducted", False)
+                ),
+                "gitRevision": training_config.get("git_revision"),
+                "softwareVersions": training_config.get("software_versions"),
+                "hyperparameters": training_config.get("hyperparameters"),
+                "randomSeed": training_config.get("seed"),
             },
             "metrics": metrics,
             "decisionPolicy": training_config,
-            "notes": "Trained on local consent-gated dataset.",
+            "notes": "Trained on local consent-gated or synthetic dataset snapshot.",
         }
         self._raw_manifest.setdefault("models", []).append(raw_entry)
         entry = self._build_entry(raw_entry)

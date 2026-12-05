@@ -31,6 +31,7 @@ from .file_lock import (
     ensure_not_symlink,
     interprocess_file_lock,
 )
+from .tombstones import TombstoneLedger
 
 SAFE_ID_RE = re.compile(r"\A[a-zA-Z0-9_-]{1,64}\Z")
 _WINDOWS_RESERVED_NAMES = frozenset(
@@ -94,6 +95,7 @@ class DatasetStore:
         self.raw_lock_path = self.raw_root / ".dataset.lock"
         self.hand_detector = hand_detector
         self.consent = ConsentLedger(settings.data_dir)
+        self.tombstones = TombstoneLedger(settings.data_dir)
         self._lock = threading.Lock()
 
     def _dataset_dir(self, dataset_id: str) -> Path:
@@ -178,8 +180,11 @@ class DatasetStore:
         consent_purpose: str = "landmark_training",
         consent_version: str = "1.0",
         allow_reconsent: bool = False,
+        data_source: str = "human",
     ) -> dict[str, Any]:
         """Validate consent, hand presence, and duplicates before persisting a sample."""
+        if data_source not in {"human", "synthetic"}:
+            raise DatasetError("invalid_data_source", "data_source must be 'human' or 'synthetic'.", 400)
         if not consent_granted:
             raise DatasetError(
                 "consent_required",
@@ -343,6 +348,7 @@ class DatasetStore:
                     "lighting": safe_lighting,
                     "background": safe_background,
                     "distance_tag": safe_distance,
+                    "data_source": data_source,
                     "feature_vector": [round(float(v), 6) for v in feature_vec],
                     "created_at": datetime.now(timezone.utc).isoformat(),
                 }
@@ -359,6 +365,7 @@ class DatasetStore:
             "handedness": feats.handedness,
             "consent_id": consent_ev["consent_id"],
             "consent_purpose": consent_ev["purpose"],
+            "data_source": data_source,
             "image_sha256": image_sha256,
             "created_at": record["created_at"],
         }
@@ -445,6 +452,14 @@ class DatasetStore:
                 self._rewrite_manifest_atomic(manifest_path, kept)
                 total_samples += len(removed)
                 updated_datasets.append(ds_id)
+
+        if total_samples > 0:
+            self.tombstones.record_deletion(
+                subject_id=safe_subject,
+                dataset_id=explicit_ds,
+                deleted_samples=total_samples,
+                reason="subject_deletion",
+            )
 
         return {
             "subject_id": safe_subject,

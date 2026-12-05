@@ -137,7 +137,16 @@ Implemented in [`backend/app/dataset_routes.py`](../backend/app/dataset_routes.p
 | --- | --- | --- |
 | `GET` | `/api/v1/dataset` | List local datasets under `SIGNARY_DATA_DIR`. |
 | `GET` | `/api/v1/dataset/{dataset_id}` | Dataset counts by label/subject/session (`404` if absent). |
-| `POST` | `/api/v1/dataset/samples` | Capture hand sample (`201`). Requires `consent_granted: true` (else `403 consent_required`). Accepts optional metadata tags (`lighting`, `background`, `distance_tag`). Validates MediaPipe hand detection and rejects exact SHA-256 / near-identical pose duplicates (`409 duplicate_image` / `near_duplicate_pose`) unless `allow_duplicates: true`. |
-| `POST` | `/api/v1/dataset/{dataset_id}/train` | Extract features, run group-aware train/val/test split, evaluate `extra_trees`, `random_forest`, and `rbf_svm`, save candidate artifact (`201`), optionally register/promote if `test_macro_f1 >= min_test_f1`. |
+| `POST` | `/api/v1/dataset/samples` | Capture hand sample (`201`). Requires `consent_granted: true` (else `403 consent_required`). Accepts optional metadata tags (`lighting`, `background`, `distance_tag`, `data_source`). Validates MediaPipe hand detection and rejects exact SHA-256 / near-identical pose duplicates (`409 duplicate_image` / `near_duplicate_pose`) unless `allow_duplicates: true`. |
+| `POST` | `/api/v1/dataset/sessions` | Create a consent-bound human or `synthetic` recording session (`201`). |
+| `GET` | `/api/v1/dataset/sessions` | List recording sessions filtered by `dataset_id` / `participant_id`. |
+| `POST` | `/api/v1/dataset/sessions/{session_id}/transition` | Transition recording session lifecycle (`active`, `completed`, `aborted`). |
+| `POST` | `/api/v1/dataset/annotations` | Append immutable human/adjudicator annotation revision (`201`). Rejects `truth_source="model_prediction"` (`400`). |
+| `GET` | `/api/v1/dataset/{dataset_id}/annotations` | Inspect sample agreement, disputed counts, and exclusions. |
+| `GET` | `/api/v1/dataset/{dataset_id}/annotations/{sample_id}/history` | Inspect full append-only annotation history for one sample. |
+| `POST` | `/api/v1/dataset/{dataset_id}/versions` | Publish an immutable dataset version (`201`) with consent/tombstone/annotation filtering, participant-independent splits, and `manifest_sha256`. |
+| `GET` | `/api/v1/dataset/{dataset_id}/versions` | List immutable published dataset versions. |
+| `GET` | `/api/v1/dataset/{dataset_id}/versions/{version_id}/verify` | Verify dataset version `manifest_sha256`, split invariants, and disk PNG hashes. |
+| `POST` | `/api/v1/dataset/{dataset_id}/train` | Extract features (from raw dataset or verified `version_id`), run participant-independent train/val/test split, evaluate `extra_trees`, `random_forest`, and `rbf_svm`, save candidate artifact + provenance (`201`). |
 | `POST` | `/api/v1/models/{model_id}/promote` | Promote a model ID. Rejects unusable/unvalidated/`failed_evaluation` models with HTTP `400`. |
 | `POST` | `/api/v1/models/rollback` | Roll back `model_family` (default `"landmark_ml"`) to prior validated history entry (`400` if no rollback history). |

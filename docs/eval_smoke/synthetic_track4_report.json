@@ -1,0 +1,1247 @@
+{
+  "report_type": "synthetic_benchmark_non_human",
+  "human_evaluation_conducted": false,
+  "disclaimer": "Synthetic benchmark over geometrically perturbed 21-point poses. Must NOT be cited as real-world human recognition accuracy.",
+  "dataset_id": "synthetic_12class_v1",
+  "dataset_version_id": "dv_20261205_142844_ab3ba3e4e7",
+  "split_version_id": "spl_fb6ab7df63f8",
+  "manifest_sha256": "acc500a27e4d8394faf1c0471b095843872c4fa59f601b665a0f2c2fcbef7ee9",
+  "verification": {
+    "verified": true,
+    "dataset_id": "synthetic_12class_v1",
+    "dataset_version_id": "dv_20261205_142844_ab3ba3e4e7",
+    "manifest_sha256": "acc500a27e4d8394faf1c0471b095843872c4fa59f601b665a0f2c2fcbef7ee9",
+    "split_version_id": "spl_fb6ab7df63f8",
+    "sample_count": 144,
+    "error": null
+  },
+  "split_validation": {
+    "valid": true,
+    "split_version_id": "spl_fb6ab7df63f8",
+    "participants": {
+      "train": 4,
+      "val": 1,
+      "test": 1
+    },
+    "samples": {
+      "train": 96,
+      "val": 24,
+      "test": 24
+    },
+    "class_coverage": {
+      "train": [
+        "call_me",
+        "closed_fist",
+        "four_fingers",
+        "i_love_you",
+        "l_sign",
+        "ok_sign",
+        "open_palm",
+        "peace_sign",
+        "pointing_index",
+        "three_fingers",
+        "thumbs_down",
+        "thumbs_up"
+      ],
+      "val": [
+        "call_me",
+        "closed_fist",
+        "four_fingers",
+        "i_love_you",
+        "l_sign",
+        "ok_sign",
+        "open_palm",
+        "peace_sign",
+        "pointing_index",
+        "three_fingers",
+        "thumbs_down",
+        "thumbs_up"
+      ],
+      "test": [
+        "call_me",
+        "closed_fist",
+        "four_fingers",
+        "i_love_you",
+        "l_sign",
+        "ok_sign",
+        "open_palm",
+        "peace_sign",
+        "pointing_index",
+        "three_fingers",
+        "thumbs_down",
+        "thumbs_up"
+      ],
+      "missing_val": [],
+      "missing_test": []
+    },
+    "class_distribution": {
+      "call_me": 12,
+      "closed_fist": 12,
+      "four_fingers": 12,
+      "i_love_you": 12,
+      "l_sign": 12,
+      "ok_sign": 12,
+      "open_palm": 12,
+      "peace_sign": 12,
+      "pointing_index": 12,
+      "three_fingers": 12,
+      "thumbs_down": 12,
+      "thumbs_up": 12
+    },
+    "imbalance_ratio": 1.0,
+    "imbalanced_warning": false
+  },
+  "landmark_ml_run": {
+    "model_id": "signary-landmark-ml-synthetic_12class_v1-20261205-142845-60be97",
+    "validated": true,
+    "auto_promoted": false,
+    "metrics": {
+      "test_samples": 24,
+      "accuracy": 1.0,
+      "gated_accuracy": 1.0,
+      "coverage": 1.0,
+      "unknown_rejection_rate": 0.0,
+      "macro_precision": 1.0,
+      "macro_recall": 1.0,
+      "macro_f1": 1.0,
+      "weighted_f1": 1.0,
+      "false_acceptance_analysis": {
+        "in_vocab_false_acceptance_count": 0,
+        "in_vocab_false_acceptance_rate": 0.0,
+        "ood_sample_count": 30,
+        "ood_false_acceptance_count": 0,
+        "ood_false_acceptance_rate": 0.0
+      },
+      "false_rejection_analysis": {
+        "in_vocab_false_rejection_count": 0,
+        "in_vocab_false_rejection_rate": 0.0,
+        "reasons": {
+          "low_confidence": 0,
+          "low_margin": 0
+        }
+      },
+      "ood_false_acceptance_rate": 0.0,
+      "per_class": {
+        "call_me": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        },
+        "closed_fist": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        },
+        "four_fingers": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        },
+        "i_love_you": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        },
+        "l_sign": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        },
+        "ok_sign": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        },
+        "open_palm": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        },
+        "peace_sign": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        },
+        "pointing_index": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        },
+        "three_fingers": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        },
+        "thumbs_down": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        },
+        "thumbs_up": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2,
+          "answered": 2,
+          "rejected": 0,
+          "false_rejection_rate": 0.0
+        }
+      },
+      "confidence_calibration": {
+        "empirically_calibrated": false,
+        "probability_source": "uncalibrated_ensemble_vote_fraction",
+        "note": "Raw uncalibrated model confidence scores; do not interpret as calibrated probabilities.",
+        "expected_calibration_error": 0.2085,
+        "max_calibration_error": 0.42,
+        "brier_score": 0.0697,
+        "num_bins": 10,
+        "reliability_bins": [
+          {
+            "bin_lower": 0.5,
+            "bin_upper": 0.6,
+            "count": 1,
+            "avg_confidence": 0.58,
+            "empirical_accuracy": 1.0,
+            "calibration_gap": 0.42
+          },
+          {
+            "bin_lower": 0.6,
+            "bin_upper": 0.7,
+            "count": 3,
+            "avg_confidence": 0.635,
+            "empirical_accuracy": 1.0,
+            "calibration_gap": 0.365
+          },
+          {
+            "bin_lower": 0.7,
+            "bin_upper": 0.8,
+            "count": 4,
+            "avg_confidence": 0.7412,
+            "empirical_accuracy": 1.0,
+            "calibration_gap": 0.2588
+          },
+          {
+            "bin_lower": 0.8,
+            "bin_upper": 0.9,
+            "count": 13,
+            "avg_confidence": 0.8319,
+            "empirical_accuracy": 1.0,
+            "calibration_gap": 0.1681
+          },
+          {
+            "bin_lower": 0.9,
+            "bin_upper": 1.0,
+            "count": 3,
+            "avg_confidence": 0.91,
+            "empirical_accuracy": 1.0,
+            "calibration_gap": 0.09
+          }
+        ]
+      },
+      "mean_latency_ms": 3.842,
+      "median_latency_ms": 3.731,
+      "p95_latency_ms": 4.33,
+      "confusion_matrix": {
+        "labels": [
+          "call_me",
+          "closed_fist",
+          "four_fingers",
+          "i_love_you",
+          "l_sign",
+          "ok_sign",
+          "open_palm",
+          "peace_sign",
+          "pointing_index",
+          "three_fingers",
+          "thumbs_down",
+          "thumbs_up"
+        ],
+        "matrix": [
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ]
+        ]
+      },
+      "gated_confusion_matrix": {
+        "rows_truth": [
+          "call_me",
+          "closed_fist",
+          "four_fingers",
+          "i_love_you",
+          "l_sign",
+          "ok_sign",
+          "open_palm",
+          "peace_sign",
+          "pointing_index",
+          "three_fingers",
+          "thumbs_down",
+          "thumbs_up"
+        ],
+        "cols_pred": [
+          "call_me",
+          "closed_fist",
+          "four_fingers",
+          "i_love_you",
+          "l_sign",
+          "ok_sign",
+          "open_palm",
+          "peace_sign",
+          "pointing_index",
+          "three_fingers",
+          "thumbs_down",
+          "thumbs_up",
+          "__rejected__"
+        ],
+        "matrix": [
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0
+          ]
+        ]
+      },
+      "validation_leaderboard": [
+        {
+          "algorithm": "extra_trees",
+          "hyperparameters": {
+            "estimator": "ExtraTreesClassifier",
+            "n_estimators": 200,
+            "class_weight": "balanced",
+            "random_state": 42
+          },
+          "val_accuracy": 1.0,
+          "val_macro_f1": 1.0
+        },
+        {
+          "algorithm": "random_forest",
+          "hyperparameters": {
+            "estimator": "RandomForestClassifier",
+            "n_estimators": 200,
+            "class_weight": "balanced",
+            "random_state": 42
+          },
+          "val_accuracy": 1.0,
+          "val_macro_f1": 1.0
+        },
+        {
+          "algorithm": "rbf_svm",
+          "hyperparameters": {
+            "estimator": "CalibratedClassifierCV(SVC)",
+            "calibration_method": "sigmoid",
+            "cv": 2,
+            "kernel": "rbf",
+            "C": 3.0,
+            "gamma": "scale",
+            "class_weight": "balanced",
+            "random_state": 42
+          },
+          "val_accuracy": 1.0,
+          "val_macro_f1": 1.0
+        }
+      ],
+      "split_strategy": "strict_participant_group_split",
+      "split_validation": {
+        "valid": true,
+        "split_version_id": "spl_fb6ab7df63f8",
+        "participants": {
+          "train": 4,
+          "val": 1,
+          "test": 1
+        },
+        "samples": {
+          "train": 96,
+          "val": 24,
+          "test": 24
+        },
+        "class_coverage": {
+          "train": [
+            "call_me",
+            "closed_fist",
+            "four_fingers",
+            "i_love_you",
+            "l_sign",
+            "ok_sign",
+            "open_palm",
+            "peace_sign",
+            "pointing_index",
+            "three_fingers",
+            "thumbs_down",
+            "thumbs_up"
+          ],
+          "val": [
+            "call_me",
+            "closed_fist",
+            "four_fingers",
+            "i_love_you",
+            "l_sign",
+            "ok_sign",
+            "open_palm",
+            "peace_sign",
+            "pointing_index",
+            "three_fingers",
+            "thumbs_down",
+            "thumbs_up"
+          ],
+          "test": [
+            "call_me",
+            "closed_fist",
+            "four_fingers",
+            "i_love_you",
+            "l_sign",
+            "ok_sign",
+            "open_palm",
+            "peace_sign",
+            "pointing_index",
+            "three_fingers",
+            "thumbs_down",
+            "thumbs_up"
+          ],
+          "missing_val": [],
+          "missing_test": []
+        },
+        "class_distribution": {
+          "call_me": 12,
+          "closed_fist": 12,
+          "four_fingers": 12,
+          "i_love_you": 12,
+          "l_sign": 12,
+          "ok_sign": 12,
+          "open_palm": 12,
+          "peace_sign": 12,
+          "pointing_index": 12,
+          "three_fingers": 12,
+          "thumbs_down": 12,
+          "thumbs_up": 12
+        },
+        "imbalance_ratio": 1.0,
+        "imbalanced_warning": false
+      },
+      "data_source": "synthetic",
+      "human_evaluation_conducted": false
+    },
+    "provenance": {
+      "selected_algorithm": "extra_trees",
+      "hyperparameters": {
+        "estimator": "ExtraTreesClassifier",
+        "n_estimators": 200,
+        "class_weight": "balanced",
+        "random_state": 42
+      },
+      "empirically_calibrated": false,
+      "feature_dim": 79,
+      "min_test_f1_gate": 0.6,
+      "seed": 42,
+      "dataset_version_id": "dv_20261205_142844_ab3ba3e4e7",
+      "split_version_id": "spl_fb6ab7df63f8",
+      "data_source": "synthetic",
+      "human_evaluation_conducted": false,
+      "software_versions": {
+        "python": "3.13.9",
+        "numpy": "2.2.6",
+        "scikit_learn": "1.7.2",
+        "pillow": "11.3.0",
+        "pydantic": "2.12.4"
+      },
+      "git_revision": "c1663107ec708354e3fa659ec502e3c0f6f81e99",
+      "trained_at": "2026-12-05T14:28:45.952266+00:00",
+      "artifact_sha256": "a62ad828d7f49089f977f52a8c10e069ca1d33806d1d2f2052a7e34a3a5a362d"
+    }
+  },
+  "landmark_core_test_split": {
+    "evaluationType": "synthetic_benchmark",
+    "humanEvaluationConducted": false,
+    "generatedAt": "2026-12-05T14:28:45.967010+00:00",
+    "sampleCount": 24,
+    "inVocabCount": 24,
+    "oovNegativeCount": 0,
+    "participants": 1,
+    "sessions": 1,
+    "metrics": {
+      "overallAccuracy": 0.9583,
+      "accuracyWhenAnswered": 0.9583,
+      "coverage": 1.0,
+      "unknownRejectionRate": 0.0,
+      "inVocabFalseRecognitionRate": 0.0417,
+      "inVocabFalseRejectionRate": 0.0,
+      "oovFalseRecognitionRate": null,
+      "macroPrecision": 0.9722,
+      "macroRecall": 0.9583,
+      "macroF1": 0.9556,
+      "weightedF1": 0.9556
+    },
+    "confidenceCalibration": {
+      "empiricallyCalibrated": false,
+      "note": "Model scores checked against empirical hit rate; geometric/uncalibrated scores are not true posterior probabilities.",
+      "expectedCalibrationError": 0.025,
+      "maxCalibrationError": 0.2199,
+      "bins": [
+        {
+          "binLower": 0.7,
+          "binUpper": 0.8,
+          "count": 1,
+          "avgConfidence": 0.7801,
+          "empiricalAccuracy": 1.0
+        },
+        {
+          "binLower": 0.8,
+          "binUpper": 0.9,
+          "count": 1,
+          "avgConfidence": 0.842,
+          "empiricalAccuracy": 1.0
+        },
+        {
+          "binLower": 0.9,
+          "binUpper": 1.0,
+          "count": 22,
+          "avgConfidence": 0.9647,
+          "empiricalAccuracy": 0.9545
+        }
+      ]
+    },
+    "stability": {
+      "sequenceCount": 12,
+      "consecutivePairCount": 12,
+      "rawConsecutiveAgreement": 0.9167,
+      "stabilizedWindowCount": 0,
+      "stabilizedLabelFlipRate": null
+    },
+    "latencyMs": {
+      "detectP50": 0.0,
+      "detectP95": 0.0,
+      "classifyP50": 0.216,
+      "classifyP95": 0.25,
+      "totalP50": 0.216,
+      "totalP95": 0.25
+    },
+    "breakdowns": {
+      "handedness": {
+        "Left": {
+          "samples": 12,
+          "accuracy": 0.9167,
+          "rejectionRate": 0.0
+        },
+        "Right": {
+          "samples": 12,
+          "accuracy": 1.0,
+          "rejectionRate": 0.0
+        }
+      },
+      "lighting": {
+        "dim": {
+          "samples": 24,
+          "accuracy": 0.9583,
+          "rejectionRate": 0.0
+        }
+      },
+      "background": {
+        "uniform": {
+          "samples": 24,
+          "accuracy": 0.9583,
+          "rejectionRate": 0.0
+        }
+      },
+      "distanceTag": {
+        "medium": {
+          "samples": 24,
+          "accuracy": 0.9583,
+          "rejectionRate": 0.0
+        }
+      }
+    },
+    "perClass": {
+      "open_palm": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6667,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      },
+      "closed_fist": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      },
+      "thumbs_up": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      },
+      "thumbs_down": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      },
+      "ok_sign": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      },
+      "peace_sign": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      },
+      "pointing_index": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      },
+      "three_fingers": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      },
+      "four_fingers": {
+        "precision": 0.6667,
+        "recall": 1.0,
+        "f1": 0.8,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      },
+      "i_love_you": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      },
+      "call_me": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      },
+      "l_sign": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 2,
+        "answered": 2,
+        "rejected": 0
+      }
+    },
+    "confusionMatrix": {
+      "rowsTruth": [
+        "open_palm",
+        "closed_fist",
+        "thumbs_up",
+        "thumbs_down",
+        "ok_sign",
+        "peace_sign",
+        "pointing_index",
+        "three_fingers",
+        "four_fingers",
+        "i_love_you",
+        "call_me",
+        "l_sign"
+      ],
+      "colsPred": [
+        "open_palm",
+        "closed_fist",
+        "thumbs_up",
+        "thumbs_down",
+        "ok_sign",
+        "peace_sign",
+        "pointing_index",
+        "three_fingers",
+        "four_fingers",
+        "i_love_you",
+        "call_me",
+        "l_sign",
+        "__rejected__"
+      ],
+      "counts": [
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0
+        ]
+      ]
+    }
+  }
+}

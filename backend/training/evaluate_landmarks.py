@@ -187,9 +187,62 @@ def compute_landmark_metrics(
     oov_false_accepts = sum(
         1 for r in oov_records if r["status"] == "recognized" and r["pred"] is not None
     )
+    weighted_f1_num = sum(
+        per_class[lbl]["f1"] * per_class[lbl]["support"] for lbl in vocab
+    )
+    weighted_f1 = (weighted_f1_num / total) if total else 0.0
+
+    # Calibration assessment when explicit confidence scores accompany predictions
+    scored = [r for r in in_vocab if isinstance(r.get("confidence"), (int, float))]
+    if scored:
+        bin_count = 10
+        ece = 0.0
+        mce = 0.0
+        bins_summary: list[dict[str, Any]] = []
+        confs = [float(r["confidence"]) for r in scored]
+        accs = [1.0 if (r["status"] == "recognized" and r["pred"] == r["truth"]) else 0.0 for r in scored]
+        for b in range(bin_count):
+            lo, hi = b / bin_count, (b + 1) / bin_count
+            members = [
+                (c, a)
+                for c, a in zip(confs, accs)
+                if (lo <= c <= hi if b == bin_count - 1 else lo <= c < hi)
+            ]
+            if not members:
+                continue
+            avg_c = sum(m[0] for m in members) / len(members)
+            emp_a = sum(m[1] for m in members) / len(members)
+            gap = abs(emp_a - avg_c)
+            ece += (len(members) / len(scored)) * gap
+            mce = max(mce, gap)
+            bins_summary.append(
+                {
+                    "binLower": round(lo, 2),
+                    "binUpper": round(hi, 2),
+                    "count": len(members),
+                    "avgConfidence": round(avg_c, 4),
+                    "empiricalAccuracy": round(emp_a, 4),
+                }
+            )
+        calibration_report: dict[str, Any] = {
+            "empiricallyCalibrated": False,
+            "note": "Model scores checked against empirical hit rate; geometric/uncalibrated scores are not true posterior probabilities.",
+            "expectedCalibrationError": round(ece, 4),
+            "maxCalibrationError": round(mce, 4),
+            "bins": bins_summary,
+        }
+    else:
+        calibration_report = {
+            "empiricallyCalibrated": False,
+            "note": "Confidence scores unavailable on supplied records.",
+            "expectedCalibrationError": None,
+            "maxCalibrationError": None,
+            "bins": [],
+        }
 
     return {
         "evaluationType": evaluation_type,
+        "humanEvaluationConducted": evaluation_type == "real_human_recorded",
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "sampleCount": len(records),
         "inVocabCount": total,
@@ -202,13 +255,16 @@ def compute_landmark_metrics(
             "coverage": round(len(answered) / total, 4) if total else 0.0,
             "unknownRejectionRate": round(len(rejected) / total, 4) if total else 0.0,
             "inVocabFalseRecognitionRate": round(wrong_accepted / total, 4) if total else 0.0,
+            "inVocabFalseRejectionRate": round(len(rejected) / total, 4) if total else 0.0,
             "oovFalseRecognitionRate": (
                 round(oov_false_accepts / len(oov_records), 4) if oov_records else None
             ),
             "macroPrecision": round(statistics.mean(precisions), 4) if precisions else 0.0,
             "macroRecall": round(statistics.mean(recalls), 4) if recalls else 0.0,
             "macroF1": round(statistics.mean(f1s), 4) if f1s else 0.0,
+            "weightedF1": round(weighted_f1, 4),
         },
+        "confidenceCalibration": calibration_report,
         "stability": {
             "sequenceCount": len(streams),
             "consecutivePairCount": pair_total,
@@ -303,6 +359,7 @@ def evaluate_consented_dataset(
             t0 = time.perf_counter()
             obs = detector.detect(rgb)
             detect_ms = (time.perf_counter() - t0) * 1000.0
+            cls_confidence = 0.0
 
             if not obs.present or obs.landmarks is None:
                 total_ms = (time.perf_counter() - t0) * 1000.0
@@ -318,6 +375,7 @@ def evaluate_consented_dataset(
                         aspect_ratio=aspect_ratio,
                     )
                     cls_out = classifier.predict(feats)
+                    cls_confidence = float(cls_out.confidence)
                     if obs.too_small:
                         status, pred = "unknown", None
                     elif cls_out.rejected or not cls_out.gesture_id:
@@ -341,6 +399,7 @@ def evaluate_consented_dataset(
                     "truth": rec["label"],
                     "pred": pred,
                     "status": status,
+                    "confidence": cls_confidence,
                     "detect_ms": detect_ms,
                     "classify_ms": classify_ms,
                     "total_ms": total_ms,

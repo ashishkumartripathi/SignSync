@@ -170,77 +170,293 @@ def split(source: Path, out: Path, *, train: float, val: float, test: float, see
     return manifest
 
 
+class SplitValidationError(ValueError):
+    """Raised when a split violates participant independence, dedup, or coverage constraints."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+def _feature_collision_check(
+    split_buckets: dict[str, list[dict]],
+    *,
+    near_duplicate_threshold: float,
+) -> None:
+    """Reject near-identical canonical poses straddling different splits."""
+    import numpy as np
+
+    split_names = ("train", "val", "test")
+    entries_by_split: dict[str, list[tuple[str, str, np.ndarray]]] = {}
+    for sname in split_names:
+        items: list[tuple[str, str, np.ndarray]] = []
+        for rec in split_buckets[sname]:
+            vec = rec.get("feature_vector")
+            if vec and len(vec) >= 63:
+                items.append(
+                    (
+                        str(rec.get("sample_id", "")),
+                        str(rec.get("label", "")),
+                        np.asarray(vec[:63], dtype=np.float32),
+                    )
+                )
+        entries_by_split[sname] = items
+
+    for i, s1 in enumerate(split_names):
+        for s2 in split_names[i + 1 :]:
+            for sid1, lbl1, v1 in entries_by_split[s1]:
+                for sid2, lbl2, v2 in entries_by_split[s2]:
+                    dist = float(np.linalg.norm(v1 - v2) / np.sqrt(63.0))
+                    if dist < near_duplicate_threshold:
+                        raise SplitValidationError(
+                            "near_duplicate_leakage",
+                            (
+                                f"Near-duplicate landmark pose across '{s1}' ({sid1}, {lbl1}) and "
+                                f"'{s2}' ({sid2}, {lbl2}): distance={dist:.5f} < {near_duplicate_threshold}."
+                            ),
+                        )
+
+
+def validate_split_integrity(
+    splits: dict[str, list[dict]],
+    *,
+    expected_classes: set[str] | None = None,
+    require_full_class_coverage: bool = False,
+    near_duplicate_threshold: float = 0.0,
+    imbalance_ratio_warn: float = 5.0,
+) -> dict:
+    """Enforce participant independence, duplicate exclusion, coverage & class balance checks."""
+    from collections import Counter
+
+    for key in ("train", "val", "test"):
+        if not splits.get(key):
+            raise SplitValidationError("empty_split", f"Split '{key}' contains 0 samples.")
+
+    subj_sets = {
+        k: {str(r.get("subject_id", "")).strip() for r in splits[k]}
+        for k in ("train", "val", "test")
+    }
+    if any("" in s for s in subj_sets.values()):
+        raise SplitValidationError(
+            "missing_participant_id", "Every record in a split must have a non-empty subject_id."
+        )
+
+    for s1, s2 in (("train", "val"), ("train", "test"), ("val", "test")):
+        overlap = subj_sets[s1] & subj_sets[s2]
+        if overlap:
+            raise SplitValidationError(
+                "participant_leakage",
+                f"Participant leakage between '{s1}' and '{s2}': {sorted(overlap)}.",
+            )
+
+    # Check sample_id and content SHA-256 disjunction
+    id_sets = {
+        k: {str(r.get("sample_id")) for r in splits[k] if r.get("sample_id")}
+        for k in ("train", "val", "test")
+    }
+    sha_sets = {
+        k: {str(r.get("image_sha256")) for r in splits[k] if r.get("image_sha256")}
+        for k in ("train", "val", "test")
+    }
+    for s1, s2 in (("train", "val"), ("train", "test"), ("val", "test")):
+        if id_sets[s1] & id_sets[s2]:
+            raise SplitValidationError(
+                "duplicate_sample_leakage",
+                f"Sample IDs straddle '{s1}' and '{s2}': {sorted(id_sets[s1] & id_sets[s2])}.",
+            )
+        if sha_sets[s1] & sha_sets[s2]:
+            raise SplitValidationError(
+                "duplicate_sample_leakage",
+                f"Content image SHA-256 digests straddle '{s1}' and '{s2}'.",
+            )
+
+    if near_duplicate_threshold > 0.0:
+        _feature_collision_check(splits, near_duplicate_threshold=near_duplicate_threshold)
+
+    train_classes = {str(r["label"]) for r in splits["train"]}
+    val_classes = {str(r["label"]) for r in splits["val"]}
+    test_classes = {str(r["label"]) for r in splits["test"]}
+    target_classes = set(expected_classes) if expected_classes is not None else train_classes
+
+    missing_val = sorted(target_classes - val_classes)
+    missing_test = sorted(target_classes - test_classes)
+    missing_train = sorted(target_classes - train_classes)
+    if require_full_class_coverage and (missing_train or missing_val or missing_test):
+        raise SplitValidationError(
+            "incomplete_class_coverage",
+            (
+                f"Split does not cover all classes across train/val/test: "
+                f"missing_train={missing_train}, missing_val={missing_val}, missing_test={missing_test}."
+            ),
+        )
+
+    all_records = splits["train"] + splits["val"] + splits["test"]
+    counts = dict(sorted(Counter(str(r["label"]) for r in all_records).items()))
+    min_c = min(counts.values())
+    max_c = max(counts.values())
+    imbalance_ratio = round(max_c / max(1, min_c), 3)
+
+    assignment_pairs = []
+    for sname in ("train", "val", "test"):
+        for r in splits[sname]:
+            stable_key = (
+                f"{r.get('subject_id', '')}:{r.get('label', '')}:"
+                f"{r.get('image_sha256') or r.get('sample_id', '')}"
+            )
+            assignment_pairs.append(f"{stable_key}:{sname}")
+    split_version_id = "spl_" + hashlib.sha256(
+        "\n".join(sorted(assignment_pairs)).encode("utf-8")
+    ).hexdigest()[:12]
+
+    return {
+        "valid": True,
+        "split_version_id": split_version_id,
+        "participants": {k: len(v) for k, v in subj_sets.items()},
+        "samples": {k: len(splits[k]) for k in ("train", "val", "test")},
+        "class_coverage": {
+            "train": sorted(train_classes),
+            "val": sorted(val_classes),
+            "test": sorted(test_classes),
+            "missing_val": missing_val,
+            "missing_test": missing_test,
+        },
+        "class_distribution": counts,
+        "imbalance_ratio": imbalance_ratio,
+        "imbalanced_warning": imbalance_ratio > imbalance_ratio_warn,
+    }
+
+
+def split_participant_independent(
+    records: list[dict],
+    train_ratio: float = 0.70,
+    val_ratio: float = 0.15,
+    test_ratio: float = 0.15,
+    seed: int = 42,
+    *,
+    expected_classes: set[str] | None = None,
+    require_full_class_coverage: bool = False,
+    near_duplicate_threshold: float = 0.015,
+    imbalance_ratio_warn: float = 5.0,
+) -> dict:
+    """Partition records strictly by ``subject_id`` with deterministic distribution optimization."""
+    if abs(train_ratio + val_ratio + test_ratio - 1.0) > 1e-6:
+        raise SplitValidationError("invalid_ratios", "Split ratios must sum to 1.0.")
+    if train_ratio <= 0 or val_ratio <= 0 or test_ratio <= 0:
+        raise SplitValidationError("invalid_ratios", "All split ratios must be strictly > 0.")
+    if len(records) < 6:
+        raise SplitValidationError(
+            "insufficient_samples", "At least 6 records are required for train/val/test splits."
+        )
+
+    by_subject: dict[str, list[dict]] = defaultdict(list)
+    for rec in records:
+        sid = str(rec.get("subject_id") or "").strip()
+        if not sid:
+            raise SplitValidationError(
+                "missing_participant_id", "Record missing required subject_id for splitting."
+            )
+        by_subject[sid].append(rec)
+
+    subjects = sorted(by_subject.keys())
+    if len(subjects) < 3:
+        raise SplitValidationError(
+            "insufficient_participants",
+            (
+                f"Participant-independent 3-way split requires at least 3 distinct participants; "
+                f"found {len(subjects)} ({subjects})."
+            ),
+        )
+
+    all_labels = {str(r["label"]) for r in records}
+    if len(all_labels) < 2:
+        raise SplitValidationError(
+            "insufficient_classes", "At least 2 distinct classes are required for evaluation."
+        )
+
+    # Determine feasible integer participant counts per split matching requested ratios
+    n_subj = len(subjects)
+    n_test = max(1, round(n_subj * test_ratio))
+    n_val = max(1, round(n_subj * val_ratio))
+    if n_test + n_val >= n_subj:
+        n_test = 1
+        n_val = 1
+    n_train = n_subj - n_val - n_test
+    if n_train < 1:
+        raise SplitValidationError(
+            "insufficient_participants",
+            "Cannot allocate at least 1 participant each to train, val, and test.",
+        )
+
+    # Search deterministically over candidate permutations to maximize class coverage
+    # across train/val/test and match desired label proportions.
+    rng = random.Random(seed)
+    total_count = len(records)
+    trials = 1 if n_subj <= 2 else min(200, max(24, n_subj * 12))
+
+    best_score: tuple[int, float] | None = None
+    best_split_subjects: tuple[list[str], list[str], list[str]] | None = None
+
+    for _ in range(trials):
+        perm = list(subjects)
+        rng.shuffle(perm)
+        tr_sub = perm[:n_train]
+        va_sub = perm[n_train : n_train + n_val]
+        te_sub = perm[n_train + n_val :]
+
+        tr_cls = {str(r["label"]) for s in tr_sub for r in by_subject[s]}
+        va_cls = {str(r["label"]) for s in va_sub for r in by_subject[s]}
+        te_cls = {str(r["label"]) for s in te_sub for r in by_subject[s]}
+
+        coverage_score = len(tr_cls) * 3 + len(va_cls) * 2 + len(te_cls) * 2
+        tr_frac = sum(len(by_subject[s]) for s in tr_sub) / total_count
+        va_frac = sum(len(by_subject[s]) for s in va_sub) / total_count
+        te_frac = sum(len(by_subject[s]) for s in te_sub) / total_count
+        dist_err = -(abs(tr_frac - train_ratio) + abs(va_frac - val_ratio) + abs(te_frac - test_ratio))
+        candidate_score = (coverage_score, dist_err)
+        if best_score is None or candidate_score > best_score:
+            best_score = candidate_score
+            best_split_subjects = (tr_sub, va_sub, te_sub)
+
+    assert best_split_subjects is not None
+    tr_sub, va_sub, te_sub = best_split_subjects
+    splits = {
+        "strategy": "strict_participant_group_split",
+        "train": [r for s in sorted(tr_sub) for r in by_subject[s]],
+        "val": [r for s in sorted(va_sub) for r in by_subject[s]],
+        "test": [r for s in sorted(te_sub) for r in by_subject[s]],
+    }
+    report = validate_split_integrity(
+        splits,
+        expected_classes=expected_classes,
+        require_full_class_coverage=require_full_class_coverage,
+        near_duplicate_threshold=near_duplicate_threshold,
+        imbalance_ratio_warn=imbalance_ratio_warn,
+    )
+    splits["validation"] = report
+    return splits
+
+
 def split_feature_records(
     records: list[dict],
     train_ratio: float = 0.7,
     val_ratio: float = 0.15,
     test_ratio: float = 0.15,
     seed: int = 42,
+    *,
+    near_duplicate_threshold: float = 0.0,
+    require_full_class_coverage: bool = False,
 ) -> dict:
-    """Split manifest feature records without leaking same-session/subject samples across splits."""
-    from collections import Counter
-
-    import numpy as np
-    from sklearn.model_selection import GroupShuffleSplit, StratifiedShuffleSplit
-
-    if abs(train_ratio + val_ratio + test_ratio - 1.0) > 1e-6:
-        raise ValueError("Split ratios must sum to 1.0.")
-    if len(records) < 6:
-        raise ValueError("At least 6 records are required to form train/val/test splits.")
-
-    labels = np.array([r["label"] for r in records])
-    groups = np.array(
-        [f"{r.get('subject_id', 'default')}::{r.get('session_id', 's1')}" for r in records]
+    """Split manifest feature records with strict participant (subject_id) isolation."""
+    return split_participant_independent(
+        records,
+        train_ratio=train_ratio,
+        val_ratio=val_ratio,
+        test_ratio=test_ratio,
+        seed=seed,
+        near_duplicate_threshold=near_duplicate_threshold,
+        require_full_class_coverage=require_full_class_coverage,
     )
-    if len(set(labels.tolist())) < 2:
-        raise ValueError("At least 2 distinct gesture classes are required for training.")
-
-    unique_groups = set(groups.tolist())
-    idx_all = np.arange(len(records))
-
-    if len(unique_groups) >= 3:
-        split_strategy = "group_shuffle_split"
-        gss1 = GroupShuffleSplit(
-            n_splits=1, test_size=(val_ratio + test_ratio), random_state=seed
-        )
-        train_idx, temp_idx = next(gss1.split(idx_all, labels, groups))
-        temp_labels = labels[temp_idx]
-        temp_groups = groups[temp_idx]
-        if len(set(temp_groups.tolist())) >= 2:
-            rel_test = test_ratio / (val_ratio + test_ratio)
-            gss2 = GroupShuffleSplit(n_splits=1, test_size=rel_test, random_state=seed)
-            val_rel, test_rel = next(gss2.split(temp_idx, temp_labels, temp_groups))
-            val_idx = temp_idx[val_rel]
-            test_idx = temp_idx[test_rel]
-        else:
-            sss2 = StratifiedShuffleSplit(n_splits=1, test_size=0.5, random_state=seed)
-            val_rel, test_rel = next(sss2.split(temp_idx, temp_labels))
-            val_idx = temp_idx[val_rel]
-            test_idx = temp_idx[test_rel]
-            split_strategy = "group_plus_stratified_fallback"
-    else:
-        split_strategy = "stratified_sample_fallback_single_group"
-        min_count = min(Counter(labels).values())
-        if min_count < 3:
-            raise ValueError(
-                "Each class needs at least 3 samples for stratified train/val/test splitting."
-            )
-        sss1 = StratifiedShuffleSplit(
-            n_splits=1, test_size=(val_ratio + test_ratio), random_state=seed
-        )
-        train_idx, temp_idx = next(sss1.split(idx_all, labels))
-        rel_test = test_ratio / (val_ratio + test_ratio)
-        sss2 = StratifiedShuffleSplit(n_splits=1, test_size=rel_test, random_state=seed)
-        val_rel, test_rel = next(sss2.split(temp_idx, labels[temp_idx]))
-        val_idx = temp_idx[val_rel]
-        test_idx = temp_idx[test_rel]
-
-    return {
-        "strategy": split_strategy,
-        "train": [records[int(i)] for i in train_idx],
-        "val": [records[int(i)] for i in val_idx],
-        "test": [records[int(i)] for i in test_idx],
-    }
 
 
 def main() -> int:
