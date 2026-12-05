@@ -5,11 +5,8 @@ import type { HealthResponse } from '../lib/types'
 type Phase = 'checking' | 'online' | 'degraded' | 'offline'
 
 /**
- * Shows whether a real recognition backend is reachable.
- *
- * This exists because several things on the landing page depend on the API being
- * alive. Displaying a green "online" badge only when `/api/v1/health` actually
- * returns ok is the difference between a product and a mock-up.
+ * Displays live `/api/v1/health` status from the FastAPI backend so the UI
+ * never fakes engine availability.
  */
 export default function ApiStatus({ className = '' }: { className?: string }) {
   const [phase, setPhase] = useState<Phase>('checking')
@@ -42,24 +39,24 @@ export default function ApiStatus({ className = '' }: { className?: string }) {
 
   const label =
     phase === 'online'
-      ? `Recogniser online${detail?.model ? ` · ${detail.model.id} v${detail.model.version}` : ''}`
+      ? `API online${detail?.model ? ` · ${detail.model.id} v${detail.model.version}` : ''}`
       : phase === 'degraded'
-        ? 'Recogniser degraded — model not loaded'
+        ? 'API degraded — detector unavailable'
         : phase === 'offline'
-          ? 'Recogniser offline — start the API server'
-          : 'Checking recogniser…'
+          ? 'API offline — start the backend server'
+          : 'Checking API…'
 
   const dot =
     phase === 'online'
-      ? 'bg-forest-400'
+      ? 'bg-status-ok'
       : phase === 'degraded'
-        ? 'bg-warn'
+        ? 'bg-status-warn'
         : phase === 'offline'
-          ? 'bg-danger'
-          : 'bg-ink-faint'
+          ? 'bg-status-danger'
+          : 'bg-ivory-faint'
 
   return (
-    <span className={`inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted ${className}`}>
+    <span className={`inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-ivory-muted ${className}`}>
       <span className="relative flex h-1.5 w-1.5">
         <span className={`absolute inline-flex h-full w-full rounded-full ${dot} ${phase === 'online' ? 'animate-breathe' : ''}`} />
         <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${dot}`} />

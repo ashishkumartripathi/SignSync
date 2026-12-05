@@ -5,10 +5,10 @@ const COLUMNS = [
   {
     title: 'Product',
     links: [
-      { label: 'Launch application', to: '/app', internal: true },
-      { label: 'Features', href: '/#features' },
-      { label: 'Limitations', href: '/#limitations' },
-      { label: 'Technology', href: '/#technology' },
+      { label: 'Open workspace', to: '/app' },
+      { label: '12-handshape reference', href: '/#reference' },
+      { label: 'Methodology', href: '/#how-it-works' },
+      { label: 'Dataset Studio', to: '/dataset' },
     ],
   },
   {
@@ -32,34 +32,34 @@ const COLUMNS = [
 
 export default function Footer() {
   return (
-    <footer className="border-t border-line bg-paper-deep/60">
+    <footer className="border-t border-line bg-canvas-raised">
       <div className="container-page py-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Logo />
-            <p className="mt-4 max-w-[30ch] text-[0.85rem] leading-relaxed text-ink-muted">
-              Static hand-gesture recognition with honest confidence and zero-retention live
-              inference, running locally on FastAPI and MediaPipe.
+            <p className="mt-4 max-w-[32ch] text-[0.85rem] leading-relaxed text-ivory-muted">
+              Pre-release static handshape recognition over 21 MediaPipe landmarks with explicit
+              rejection gates and zero-retention live inference.
             </p>
-            <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-faint">
-              Local inference · zero /predict retention · operator-gated dataset
+            <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.12em] text-ivory-faint">
+              Deterministic rules · not a trained model · not a translator
             </p>
           </div>
 
           {COLUMNS.map((column) => (
             <nav key={column.title} aria-label={column.title}>
-              <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-faint">{column.title}</h3>
+              <h3 className="font-mono text-[10px] uppercase tracking-[0.14em] text-ivory-faint">{column.title}</h3>
               <ul className="mt-4 grid gap-2.5">
                 {column.links.map((link) =>
-                  'to' in link ? (
+                  'to' in link && link.to ? (
                     <li key={link.label}>
-                      <Link to={link.to!} className="text-[0.85rem] text-ink-soft transition-colors hover:text-forest-600">
+                      <Link to={link.to} className="text-[0.85rem] text-ivory-soft transition-colors hover:text-accent">
                         {link.label}
                       </Link>
                     </li>
                   ) : (
                     <li key={link.label}>
-                      <a href={link.href} className="text-[0.85rem] text-ink-soft transition-colors hover:text-forest-600">
+                      <a href={link.href} className="text-[0.85rem] text-ivory-soft transition-colors hover:text-accent">
                         {link.label}
                       </a>
                     </li>
@@ -71,10 +71,10 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint">
-            © {new Date().getFullYear()} SignSync · a static-gesture recogniser, not a sign-language translator
+          <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-ivory-faint">
+            © {new Date().getFullYear()} SignSync · pre-release static handshape tool
           </p>
-          <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint">
+          <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-ivory-faint">
             Includes MIT-licensed components · see third-party notices
           </p>
         </div>
@@ -82,4 +82,3 @@ export default function Footer() {
     </footer>
   )
 }
-

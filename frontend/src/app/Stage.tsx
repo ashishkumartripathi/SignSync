@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import StatusChip from '../components/StatusChip'
 import { EDGES, FINGERTIPS } from '../lib/handLandmarks'
 import { rejectionReason } from '../lib/status'
 import type { Prediction } from '../lib/types'
 import type { CameraController } from '../lib/useCamera'
-import StatusChip from '../components/StatusChip'
 
 interface StageProps {
   camera: CameraController
@@ -19,8 +19,6 @@ interface StageProps {
   onRequestCamera: () => void
 }
 
-/** Draws the landmarks the server returned, mapped onto the actual object-contain
- *  rendered frame rect so portrait, square, and widescreen inputs align pixel-accurately. */
 function LandmarkOverlay({ prediction, mirrored }: { prediction: Prediction | null; mirrored: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -73,7 +71,7 @@ function LandmarkOverlay({ prediction, mirrored }: { prediction: Prediction | nu
     }
 
     ctx.lineCap = 'round'
-    ctx.strokeStyle = 'rgba(246, 244, 239, 0.62)'
+    ctx.strokeStyle = 'rgba(243, 239, 230, 0.65)'
     ctx.lineWidth = 1.5
     ctx.beginPath()
     for (const [a, b] of EDGES) {
@@ -89,15 +87,14 @@ function LandmarkOverlay({ prediction, mirrored }: { prediction: Prediction | nu
       const tip = FINGERTIPS.has(i)
       ctx.beginPath()
       ctx.arc(x, y, tip ? 4.2 : 2.6, 0, Math.PI * 2)
-      ctx.fillStyle = tip ? '#D9542B' : 'rgba(246, 244, 239, 0.92)'
+      ctx.fillStyle = tip ? '#D95D2B' : 'rgba(243, 239, 230, 0.94)'
       ctx.fill()
     }
 
-    // Bounding box: faint, so it reads as instrumentation rather than chrome.
     const box = prediction?.hand?.bbox
     if (box) {
       const x = offsetX + (mirrored ? 1 - box.x - box.w : box.x) * drawW
-      ctx.strokeStyle = 'rgba(246, 244, 239, 0.32)'
+      ctx.strokeStyle = 'rgba(243, 239, 230, 0.35)'
       ctx.lineWidth = 1
       ctx.setLineDash([4, 5])
       ctx.strokeRect(x, offsetY + box.y * drawH, box.w * drawW, box.h * drawH)
@@ -136,8 +133,8 @@ export default function Stage({
   const active = Boolean(prediction)
 
   return (
-    <div className="overflow-hidden rounded-xl2 border border-line bg-paper-card shadow-card">
-      <div className="relative bg-ink" style={{ aspectRatio: String(aspect) }}>
+    <div className="overflow-hidden rounded-xl2 border border-line bg-surface shadow-card">
+      <div className="relative bg-canvas" style={{ aspectRatio: String(aspect) }}>
         {showVideo ? (
           <>
             <video
@@ -153,21 +150,21 @@ export default function Stage({
 
             {camera.state !== 'active' && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 text-center">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-paper/25">
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" className="text-paper/80">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-line-strong bg-surface">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" className="text-ivory-muted">
                     <rect x="2.5" y="5.5" width="15" height="10" rx="2.5" stroke="currentColor" strokeWidth="1.3" />
                     <circle cx="10" cy="10.5" r="2.4" stroke="currentColor" strokeWidth="1.3" />
                   </svg>
                 </div>
-                <p className="max-w-[36ch] text-[0.82rem] leading-relaxed text-paper/75">
+                <p className="max-w-[36ch] text-[0.82rem] leading-relaxed text-ivory-soft">
                   {camera.message ??
-                    'Camera is off. Enable it to recognise handshapes live, or upload a still image instead.'}
+                    'Camera is off. Enable it to test handshape recognition live, or upload a still image instead.'}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <button
                     type="button"
                     onClick={onRequestCamera}
-                    className="rounded-full bg-paper px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-paper-card"
+                    className="btn-primary !px-4 !py-2 !text-xs"
                     disabled={camera.state === 'requesting'}
                   >
                     {camera.state === 'requesting' ? 'Requesting access…' : 'Enable camera'}
@@ -175,7 +172,7 @@ export default function Stage({
                   <button
                     type="button"
                     onClick={onPickFile}
-                    className="rounded-full border border-paper/25 px-4 py-2 text-xs font-medium text-paper/85 transition-colors hover:border-paper/50"
+                    className="btn-ghost !px-4 !py-2 !text-xs"
                   >
                     Upload image
                   </button>
@@ -186,34 +183,33 @@ export default function Stage({
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
             {uploadedPreview ? (
-              <img src={uploadedPreview} alt="Uploaded hand sign" className="h-full w-full object-contain" />
+              <img src={uploadedPreview} alt="Uploaded hand image" className="h-full w-full object-contain" />
             ) : (
-              <p className="px-8 text-center text-[0.82rem] text-paper/60">No image selected.</p>
+              <p className="px-8 text-center text-[0.82rem] text-ivory-faint">No image selected.</p>
             )}
             {uploadedPreview && <LandmarkOverlay prediction={prediction} mirrored={false} />}
           </div>
         )}
 
-        {/* State ribbon: unmistakable about what the system currently believes. */}
         <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2">
           {showVideo && camera.state === 'active' ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/70 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-paper/90 backdrop-blur">
-              <span className={`h-1.5 w-1.5 rounded-full ${paused ? 'bg-warn' : 'animate-breathe bg-signal'}`} />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-canvas/85 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-ivory backdrop-blur">
+              <span className={`h-1.5 w-1.5 rounded-full ${paused ? 'bg-status-warn' : 'animate-breathe bg-accent'}`} />
               {paused ? 'Paused' : 'Live'}
             </span>
           ) : null}
-          {prediction && <StatusChip status={prediction.status} size="sm" className="bg-paper-card/95 backdrop-blur" />}
+          {prediction && <StatusChip status={prediction.status} size="sm" className="backdrop-blur" />}
         </div>
 
         {uploading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-ink/55 backdrop-blur-[2px]">
-            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-paper">Classifying…</span>
+          <div className="absolute inset-0 flex items-center justify-center bg-canvas/70 backdrop-blur-[2px]">
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ivory">Classifying…</span>
           </div>
         )}
 
         {!active && !uploading && showVideo && camera.state === 'active' && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
-            <span className="rounded-full bg-ink/60 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-paper/80 backdrop-blur">
+            <span className="rounded-full border border-line bg-canvas/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-ivory-soft backdrop-blur">
               {paused ? 'Recognition paused — press Resume when ready' : 'Waiting for a hand'}
             </span>
           </div>
@@ -251,7 +247,7 @@ export default function Stage({
           )}
         </div>
 
-        <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint">
+        <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-ivory-faint">
           {mode === 'camera'
             ? paused
               ? 'recognition paused'
@@ -267,8 +263,8 @@ export default function Stage({
       </div>
 
       {(error || (prediction && prediction.status !== 'recognized' && prediction.rejection.reason)) && (
-        <div className="border-t border-line bg-paper px-4 py-2.5">
-          <p className="text-[11.5px] leading-relaxed text-ink-muted">
+        <div className="border-t border-line bg-surface-inset px-4 py-2.5">
+          <p className="text-[11.5px] leading-relaxed text-ivory-muted">
             {error ?? rejectionReason(prediction?.rejection.reason)}
           </p>
         </div>

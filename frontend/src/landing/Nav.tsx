@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom'
 import Logo from '../components/Logo'
 
 const LINKS = [
-  { href: '#problem', label: 'Problem' },
-  { href: '#solution', label: 'Solution' },
-  { href: '#how-it-works', label: 'How it works' },
+  { href: '#how-it-works', label: 'Methodology' },
+  { href: '#reference', label: 'Reference' },
+  { href: '#technology', label: 'Engine' },
   { href: '#features', label: 'Features' },
-  { href: '#limitations', label: 'Limitations' },
+  { href: '#lab', label: 'Lab' },
 ]
 
 export default function Nav() {
@@ -24,7 +24,7 @@ export default function Nav() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-out ${
-        scrolled ? 'border-b border-line/80 bg-paper/85 backdrop-blur-md' : 'border-b border-transparent bg-transparent'
+        scrolled ? 'border-b border-line bg-canvas/90 backdrop-blur-md' : 'border-b border-transparent bg-transparent'
       }`}
     >
       <nav className="container-page flex h-[68px] items-center justify-between gap-6" aria-label="Main">
@@ -37,7 +37,7 @@ export default function Nav() {
             <li key={link.href}>
               <a
                 href={link.href}
-                className="text-[0.8125rem] font-medium text-ink-muted transition-colors hover:text-ink"
+                className="font-mono text-[11px] uppercase tracking-[0.14em] text-ivory-muted transition-colors hover:text-ivory"
               >
                 {link.label}
               </a>
@@ -46,8 +46,11 @@ export default function Nav() {
         </ul>
 
         <div className="flex items-center gap-2">
+          <Link to="/dataset" className="btn-quiet hidden font-mono !text-[11px] uppercase tracking-[0.12em] md:inline-flex">
+            Dataset Lab
+          </Link>
           <Link to="/app" className="btn-primary hidden !px-5 !py-2.5 text-[0.8125rem] sm:inline-flex">
-            Launch application
+            Open the workspace
           </Link>
           <button
             type="button"
@@ -69,22 +72,31 @@ export default function Nav() {
       </nav>
 
       {open && (
-        <div id="mobile-nav" className="border-t border-line bg-paper/95 backdrop-blur-md lg:hidden">
+        <div id="mobile-nav" className="border-t border-line bg-surface/95 backdrop-blur-md lg:hidden">
           <ul className="container-page grid gap-1 py-4">
             {LINKS.map((link) => (
               <li key={link.href}>
                 <a
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="block rounded-lg px-2 py-2.5 text-sm text-ink-soft hover:bg-paper-deep"
+                  className="block rounded-lg px-2 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-ivory-soft hover:bg-surface-inset"
                 >
                   {link.label}
                 </a>
               </li>
             ))}
+            <li>
+              <Link
+                to="/dataset"
+                onClick={() => setOpen(false)}
+                className="block rounded-lg px-2 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-ivory-soft hover:bg-surface-inset"
+              >
+                Dataset Lab
+              </Link>
+            </li>
             <li className="pt-2">
               <Link to="/app" className="btn-primary w-full" onClick={() => setOpen(false)}>
-                Launch application
+                Open the workspace
               </Link>
             </li>
           </ul>

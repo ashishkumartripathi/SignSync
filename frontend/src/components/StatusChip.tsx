@@ -2,17 +2,17 @@ import { STATUS_META } from '../lib/status'
 import type { RecognitionStatus } from '../lib/types'
 
 const TONES: Record<string, string> = {
-  ok: 'border-forest-200 bg-forest-50 text-forest-700',
-  hold: 'border-warn/25 bg-warn-soft text-warn',
-  warn: 'border-danger/20 bg-danger-soft text-danger',
-  idle: 'border-line bg-paper-deep text-ink-muted',
+  ok: 'border-status-ok/30 bg-status-ok-soft text-status-ok',
+  hold: 'border-status-warn/30 bg-status-warn-soft text-status-warn',
+  warn: 'border-status-danger/30 bg-status-danger-soft text-status-danger',
+  idle: 'border-line bg-surface-inset text-ivory-muted',
 }
 
 const DOTS: Record<string, string> = {
-  ok: 'bg-forest-500',
-  hold: 'bg-warn',
-  warn: 'bg-danger',
-  idle: 'bg-ink-faint',
+  ok: 'bg-status-ok',
+  hold: 'bg-status-warn',
+  warn: 'bg-status-danger',
+  idle: 'bg-ivory-faint',
 }
 
 export default function StatusChip({

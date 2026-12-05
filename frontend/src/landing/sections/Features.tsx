@@ -3,8 +3,8 @@ import { Section, SectionHead } from '../../components/Section'
 
 const FEATURES = [
   {
-    title: 'Real camera recognition',
-    body: 'Frames are classified as you sign — four requests per second to a local model, with the result drawn on the preview.',
+    title: 'Real webcam recognition',
+    body: 'Live browser frames go to the FastAPI backend at up to 4 fps in memory, returning rule confidence, margin, and hand landmarks.',
     icon: (
       <>
         <rect x="2.5" y="5.5" width="15" height="11" rx="2.5" stroke="currentColor" strokeWidth="1.3" />
@@ -13,8 +13,8 @@ const FEATURES = [
     ),
   },
   {
-    title: 'Image upload',
-    body: 'Drop a photo and it goes through the identical detector, crop and classifier. Corrupt, oversized or non-image files are rejected with a specific reason.',
+    title: 'Still image parity',
+    body: 'Uploaded PNG, JPEG, WebP, and BMP images run through the exact same MediaPipe detector and geometric classifier.',
     icon: (
       <>
         <path d="M10 14V4m0 0L6.5 7.5M10 4l3.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
@@ -23,8 +23,8 @@ const FEATURES = [
     ),
   },
   {
-    title: 'Confidence you can read',
-    body: 'The accepted score, the margin over the runner-up, and the top five candidates are all visible — no single opaque percentage.',
+    title: 'Transparent confidence & margin',
+    body: 'Inspect top match score, lead margin over the runner-up, and candidate breakdown instead of a black-box guess.',
     icon: (
       <>
         <path d="M3 14.5a7 7 0 1114 0" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
@@ -34,8 +34,8 @@ const FEATURES = [
     ),
   },
   {
-    title: 'Hand landmark overlay',
-    body: 'The 21 landmarks the detector returned are drawn over your preview, so you can see what the model saw before you trust the letter.',
+    title: '21-landmark overlay',
+    body: 'Detected palm joints and fingertip highlights render directly over your preview so tracking quality is immediately visible.',
     icon: (
       <>
         <circle cx="6" cy="6" r="1.6" stroke="currentColor" strokeWidth="1.2" />
@@ -46,21 +46,17 @@ const FEATURES = [
     ),
   },
   {
-    title: 'Stability, not spam',
-    body: 'Three consecutive matching results are required before a letter is inserted, and a cooldown stops a held hand from repeating it.',
+    title: 'Stability & cooldown gating',
+    body: 'Three matching consecutive frames are required before a token commits, with a release/cooldown window to suppress repeats.',
     icon: (
-      <>
-        <path d="M4 10h4l2-4 2.5 8L15 10h1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
-      </>
+      <path d="M4 10h4l2-4 2.5 8L15 10h1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
     ),
   },
   {
-    title: 'Editable transcript',
-    body: 'Undo, clear, copy, or type directly into the output. Spaces and deletion are gestures in the vocabulary, not heuristic guesses.',
+    title: 'Editable token buffer',
+    body: 'Undo, clear, copy, insert space, or edit directly in the textarea. No gesture commits when the hand leaves or misses the gate.',
     icon: (
-      <>
-        <path d="M4 5.5h12M4 10h12M4 14.5h7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-      </>
+      <path d="M4 5.5h12M4 10h12M4 14.5h7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
     ),
   },
 ]
@@ -70,27 +66,25 @@ export default function Features() {
     <Section id="features" tone="card" className="border-y border-line">
       <SectionHead
         eyebrow="Features"
-        index="04"
+        index="05"
         title={
           <>
-            What it actually
-            <br />
-            <span className="italic">does</span>.
+            Built into the <span className="italic text-accent">workspace</span>.
           </>
         }
-        intro="Every item below is implemented and exercised by the test suite. Nothing here is planned or hypothetical."
+        intro="Every interaction below is implemented and backed by automated frontend and backend tests."
       />
 
       <div className="mt-14 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((feature, i) => (
-          <Reveal key={feature.title} delay={(i % 3) * 0.05} className="group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-paper text-forest-600 transition-colors duration-300 group-hover:border-forest-200 group-hover:bg-forest-50">
+          <Reveal key={feature.title} delay={(i % 3) * 0.04} className="group rounded-xl border border-line bg-canvas p-5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-accent transition-colors duration-300 group-hover:border-accent/50">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 {feature.icon}
               </svg>
             </div>
-            <h3 className="mt-4 text-[1.08rem] text-ink">{feature.title}</h3>
-            <p className="mt-2 max-w-[38ch] text-[0.9rem] leading-relaxed text-ink-muted text-pretty">{feature.body}</p>
+            <h3 className="mt-4 text-[1.08rem] text-ivory">{feature.title}</h3>
+            <p className="mt-2 max-w-[38ch] text-[0.9rem] leading-relaxed text-ivory-muted text-pretty">{feature.body}</p>
           </Reveal>
         ))}
       </div>

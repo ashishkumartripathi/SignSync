@@ -2,8 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import LandingPage from './landing/LandingPage'
 
-// The recognition application is a separate route chunk: a visitor who only reads
-// the landing page never downloads the camera/transcript code.
+// Separate route chunks keep the landing page fast when visitors read docs or overview first.
 const RecognitionApp = lazy(() => import('./app/RecognitionApp'))
 const DatasetStudio = lazy(() => import('./pages/DatasetStudio'))
 
@@ -24,11 +23,11 @@ function ScrollToTop() {
 
 function NotFound() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas px-6 text-center text-ivory">
       <span className="eyebrow">404</span>
       <h1 className="text-display-md">This page does not exist.</h1>
-      <p className="max-w-[38ch] text-sm text-ink-muted">
-        The address may be mistyped, or the page may have moved.
+      <p className="max-w-[38ch] text-sm text-ivory-muted">
+        The address may be mistyped, or the route is not part of SignSync.
       </p>
       <a href="/" className="btn-primary mt-2">
         Back to SignSync
@@ -43,7 +42,7 @@ export default function App() {
       <ScrollToTop />
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-forest-600 focus:px-4 focus:py-2 focus:text-sm focus:text-paper-card"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ivory"
       >
         Skip to content
       </a>
@@ -54,9 +53,9 @@ export default function App() {
           element={
             <Suspense
               fallback={
-                <div className="flex min-h-screen items-center justify-center">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-faint">
-                    Loading application…
+                <div className="flex min-h-screen items-center justify-center bg-canvas">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ivory-faint">
+                    Loading workspace…
                   </span>
                 </div>
               }
@@ -70,9 +69,9 @@ export default function App() {
           element={
             <Suspense
               fallback={
-                <div className="flex min-h-screen items-center justify-center">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-faint">
-                    Loading dataset studio…
+                <div className="flex min-h-screen items-center justify-center bg-canvas">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ivory-faint">
+                    Loading dataset lab…
                   </span>
                 </div>
               }

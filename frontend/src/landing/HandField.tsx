@@ -16,16 +16,21 @@ function supportsWebGL(): boolean {
   }
 }
 
-/** Static 2D rendering of the same landmark graph. Used when WebGL is absent or
- *  the visitor has asked for reduced motion — the section is never empty and the
- *  page never janks. */
+/** Static 2D rendering of the 21-point hand landmark graph for reduced-motion,
+ *  narrow viewports, or environments without WebGL. */
 function HandFieldFallback({ className }: { className?: string }) {
   const nodes = useMemo(() => LANDMARKS.map((lm) => project2D(lm)), [])
   return (
     <div className={className}>
       <div className="flex h-full w-full items-center justify-center">
-        <svg viewBox="0 0 100 100" role="img" aria-label="Diagram of the 21-point hand landmark graph" className="h-full max-h-[520px] w-full max-w-[520px]">
-          <circle cx="50" cy="50" r="42" fill="#E7E1D6" opacity="0.55" />
+        <svg
+          viewBox="0 0 100 100"
+          role="img"
+          aria-label="Schematic 21-point hand landmark reference graph"
+          className="h-full max-h-[440px] w-full max-w-[440px]"
+        >
+          <circle cx="50" cy="50" r="41" fill="#1B1E25" stroke="#262932" strokeWidth="0.6" />
+          <circle cx="50" cy="50" r="30" fill="none" stroke="#262932" strokeDasharray="1.5 2.5" strokeWidth="0.45" />
           {EDGES.map(([a, b], i) => (
             <line
               key={i}
@@ -33,8 +38,8 @@ function HandFieldFallback({ className }: { className?: string }) {
               y1={nodes[a][1]}
               x2={nodes[b][0]}
               y2={nodes[b][1]}
-              stroke="#8FA9A2"
-              strokeWidth="0.55"
+              stroke="#6B707B"
+              strokeWidth="0.65"
               strokeLinecap="round"
             />
           ))}
@@ -43,8 +48,8 @@ function HandFieldFallback({ className }: { className?: string }) {
               key={i}
               cx={x}
               cy={y}
-              r={FINGERTIPS.has(i) ? 1.9 : 1.3}
-              fill={FINGERTIPS.has(i) ? '#D9542B' : '#1F4B43'}
+              r={FINGERTIPS.has(i) ? 2.1 : 1.35}
+              fill={FINGERTIPS.has(i) ? '#D95D2B' : '#F3EFE6'}
             />
           ))}
         </svg>
@@ -58,18 +63,11 @@ export interface HandFieldProps {
   scrollRef?: React.MutableRefObject<number>
 }
 
-/**
- * Chooses between the WebGL scene and the static diagram without ever blocking
- * first paint: the three.js chunk is fetched lazily and only if the device can
- * actually use it.
- */
 export default function HandField({ className, scrollRef }: HandFieldProps) {
   const [mode, setMode] = useState<'checking' | 'webgl' | 'fallback'>('checking')
 
   useEffect(() => {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false
-    // Also skip WebGL on very small screens where the scene adds cost but little
-    // information; the diagram reads better under ~420px anyway.
     const tiny = window.innerWidth < 420
     setMode(!reduce && !tiny && supportsWebGL() ? 'webgl' : 'fallback')
   }, [])

@@ -32,8 +32,6 @@ export default function TranscriptPanel({ text, onChange, onUndo, onClear, onSpa
       await navigator.clipboard.writeText(text)
       setCopied(true)
     } catch {
-      // Clipboard is unavailable over plain http on some browsers. Falling back to
-      // selecting the textarea keeps the action useful instead of failing silently.
       const area = document.getElementById('transcript-input') as HTMLTextAreaElement | null
       area?.select()
     }
@@ -53,27 +51,27 @@ export default function TranscriptPanel({ text, onChange, onUndo, onClear, onSpa
   useEffect(() => () => window.speechSynthesis?.cancel(), [])
 
   return (
-    <section className="rounded-xl2 border border-line bg-paper-card p-5 shadow-card" aria-labelledby="transcript-heading">
+    <section className="rounded-xl2 border border-line bg-surface p-5 shadow-card" aria-labelledby="transcript-heading">
       <div className="flex items-center justify-between gap-3">
         <h2 id="transcript-heading" className="label-mono">
           Transcript
         </h2>
-        <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint tabular">
+        <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ivory-faint tabular">
           {text.length}/{MAX}
         </span>
       </div>
 
       <label htmlFor="transcript-input" className="sr-only">
-        Recognised text. You can edit this directly.
+        Recognised text tokens. You can edit this directly.
       </label>
       <textarea
         id="transcript-input"
         value={text}
         onChange={(event) => onChange(event.target.value.slice(0, MAX))}
-        placeholder="Recognised letters appear here. You can type or edit this text at any time."
+        placeholder="Recognised handshape tokens appear here. You can type or edit this text at any time."
         spellCheck={false}
         rows={4}
-        className="mt-3 w-full resize-y rounded-xl border border-line bg-paper px-3.5 py-3 font-sans text-[1.02rem] leading-relaxed tracking-[0.03em] text-ink placeholder:text-ink-faint/80 focus:border-forest-300 focus:bg-paper-card focus:outline-none"
+        className="mt-3 w-full resize-y rounded-xl border border-line bg-surface-inset px-3.5 py-3 font-sans text-[1.02rem] leading-relaxed tracking-[0.03em] text-ivory placeholder:text-ivory-faint focus:border-accent focus:bg-canvas focus:outline-none"
       />
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -85,7 +83,7 @@ export default function TranscriptPanel({ text, onChange, onUndo, onClear, onSpa
           onClick={onUndo}
           disabled={text.length === 0}
           className="btn-quiet !px-2.5 !py-1.5 !text-[11.5px]"
-          title="Remove the last character"
+          title="Remove the last inserted character or token"
         >
           Undo
         </button>
@@ -123,9 +121,9 @@ export default function TranscriptPanel({ text, onChange, onUndo, onClear, onSpa
         {announcement}
       </p>
 
-      <p className="mt-3 border-t border-line pt-3 text-[11px] leading-relaxed text-ink-faint">
-        Letters are inserted after three consecutive matching results. Space and delete are gestures in
-        the vocabulary; everything here is ordinary editable text.
+      <p className="mt-3 border-t border-line pt-3 text-[11px] leading-relaxed text-ivory-faint">
+        Tokens are inserted after three consecutive matching frames. Space (`l_sign`) and controls
+        keep insertion explicit; everything here is ordinary editable text.
       </p>
     </section>
   )

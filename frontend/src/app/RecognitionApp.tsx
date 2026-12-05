@@ -61,8 +61,6 @@ export default function RecognitionApp() {
     onResult,
   })
 
-  // Server-configured thresholds, so the UI legend matches the decision rule that
-  // is actually enforced rather than a number duplicated in the frontend.
   useEffect(() => {
     let cancelled = false
     api
@@ -82,7 +80,6 @@ export default function RecognitionApp() {
     }
   }, [])
 
-  // Camera starts when the camera tab is selected, but only once per selection.
   useEffect(() => {
     if (mode !== 'camera') return
     if (camera.state !== 'idle' && camera.state !== 'denied' && camera.state !== 'error') return
@@ -112,8 +109,6 @@ export default function RecognitionApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
 
-  // History records committed characters only, so it cannot be inflated by the
-  // 4 Hz stream of intermediate predictions.
   useEffect(() => {
     const event = transcript.lastEvent
     if (!event || event.kind === 'delete' || event.kind === 'space') return
@@ -205,16 +200,16 @@ export default function RecognitionApp() {
   const activeLabel = prediction?.gesture?.label ?? null
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur-md">
+    <div className="min-h-screen bg-canvas text-ivory">
+      <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur-md">
         <div className="container-page flex h-14 items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link to="/" aria-label="SignSync home">
               <Logo size={26} />
             </Link>
             <span className="hidden h-4 w-px bg-line sm:block" aria-hidden="true" />
-            <span className="hidden font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted sm:block">
-              Recognition
+            <span className="hidden font-mono text-[10px] uppercase tracking-[0.14em] text-ivory-muted sm:block">
+              Workspace
             </span>
           </div>
 
@@ -231,15 +226,15 @@ export default function RecognitionApp() {
                 setPrediction(null)
                 transcript.resetPending()
               }}
-              className="rounded-full border border-line bg-paper-card px-3 py-1 text-[11px] font-medium text-ink focus:border-forest-500 focus:outline-none"
+              className="rounded-full border border-line bg-surface px-3 py-1 text-[11px] font-medium text-ivory focus:border-accent focus:outline-none"
             >
-              <option value="landmark_core">Landmark Core · 12 Gestures (Geometric Rules)</option>
+              <option value="landmark_core">Landmark Core · 12 Handshapes (Geometry)</option>
               <option value="landmark_ml" disabled={!mlAvailable}>
                 Landmark ML {mlAvailable ? '(Trained Active)' : '(Untrained)'}
               </option>
               <option value="asl_cnn">ASL CNN · Failed Eval 3.85% (Diagnostic Only)</option>
             </select>
-            <div className="flex rounded-full border border-line bg-paper-card p-0.5" role="tablist" aria-label="Input mode">
+            <div className="flex rounded-full border border-line bg-surface p-0.5" role="tablist" aria-label="Input mode">
               {(['camera', 'upload'] as const).map((value) => (
                 <button
                   key={value}
@@ -247,8 +242,8 @@ export default function RecognitionApp() {
                   role="tab"
                   aria-selected={mode === value}
                   onClick={() => setMode(value)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-medium capitalize transition-colors ${
-                    mode === value ? 'bg-forest-600 text-paper-card' : 'text-ink-muted hover:text-ink'
+                  className={`rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
+                    mode === value ? 'bg-accent text-ivory' : 'text-ivory-muted hover:text-ivory'
                   }`}
                 >
                   {value}
@@ -256,7 +251,7 @@ export default function RecognitionApp() {
               ))}
             </div>
             <Link to="/dataset" className="btn-quiet !px-2.5 !py-1.5 !text-[11.5px]">
-              Dataset
+              Dataset Lab
             </Link>
             <Link to="/" className="btn-quiet !px-2.5 !py-1.5 !text-[11.5px]">
               Home
@@ -267,13 +262,13 @@ export default function RecognitionApp() {
 
       <main id="main" className="container-page py-6">
         {engine === 'asl_cnn' && (
-          <div role="alert" className="mb-4 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-xs text-danger">
-            <strong>Diagnostic mode only — Unusable model:</strong> <code>signary-cnn-v1</code> scored <strong>3.85% top-1 accuracy (1/26, chance-level)</strong> on external evaluation and is blocked from promotion. Do not rely on its letter outputs.
+          <div role="alert" className="mb-4 rounded-xl border border-status-danger/40 bg-status-danger-soft px-4 py-3 text-xs text-status-danger">
+            <strong>Diagnostic mode only — Unusable model:</strong> <code>signary-cnn-v1</code> scored <strong>3.85% top-1 accuracy (1/26, chance-level)</strong> on external evaluation and is blocked from promotion. Do not rely on its outputs.
           </div>
         )}
         {engine === 'landmark_core' && (
-          <div className="mb-4 rounded-xl border border-line bg-paper-card px-4 py-2.5 text-xs text-ink-muted">
-            <strong>Active baseline:</strong> <code>signary-landmark-core-v1</code> uses deterministic anatomical geometry rules over 21 MediaPipe landmarks (12 static gestures). It is not a trained ML classifier and has not been calibrated on a human corpus.
+          <div className="mb-4 rounded-xl border border-line bg-surface px-4 py-2.5 text-xs text-ivory-muted">
+            <strong className="text-ivory">Active baseline:</strong> <code>signary-landmark-core-v1</code> uses deterministic geometry over 21 MediaPipe landmarks (12 static handshape classes). Not a trained model; no human accuracy has been measured.
           </div>
         )}
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)]">
@@ -330,27 +325,27 @@ export default function RecognitionApp() {
               lastEvent={transcript.lastEvent}
             />
 
-            <section className="rounded-xl2 border border-line bg-paper-card p-5 shadow-card" aria-labelledby="history-heading">
+            <section className="rounded-xl2 border border-line bg-surface p-5 shadow-card" aria-labelledby="history-heading">
               <div className="flex items-center justify-between">
                 <h2 id="history-heading" className="label-mono">
                   Session history
                 </h2>
-                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-faint">
+                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ivory-faint">
                   {history.length} committed
                 </span>
               </div>
               {history.length === 0 ? (
-                <p className="mt-3 text-[11.5px] leading-relaxed text-ink-muted">
-                  Committed letters appear here as you sign. Nothing is recorded until a gesture is
-                  confirmed three times.
+                <p className="mt-3 text-[11.5px] leading-relaxed text-ivory-muted">
+                  Committed handshape tokens appear here as you hold a shape. Nothing commits until
+                  three consecutive frames match.
                 </p>
               ) : (
                 <ul className="mt-3 grid gap-1.5">
                   {history.map((entry) => (
-                    <li key={entry.id} className="flex items-center justify-between gap-3 rounded-lg bg-paper px-2.5 py-1.5">
+                    <li key={entry.id} className="flex items-center justify-between gap-3 rounded-lg bg-surface-inset px-2.5 py-1.5">
                       <span className="flex items-center gap-2.5">
-                        <span className="font-display text-[1.05rem] leading-none text-ink">{entry.display}</span>
-                        <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-ink-faint">
+                        <span className="font-display text-[1.05rem] leading-none text-ivory">{entry.display}</span>
+                        <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-ivory-faint">
                           {new Date(performance.timeOrigin + entry.at).toLocaleTimeString([], {
                             hour: '2-digit',
                             minute: '2-digit',
@@ -358,7 +353,7 @@ export default function RecognitionApp() {
                           })}
                         </span>
                       </span>
-                      <span className="font-mono text-[10px] text-forest-600">{(entry.confidence * 100).toFixed(0)}%</span>
+                      <span className="font-mono text-[10px] text-status-ok">{(entry.confidence * 100).toFixed(0)}%</span>
                     </li>
                   ))}
                 </ul>
@@ -367,10 +362,10 @@ export default function RecognitionApp() {
           </div>
         </div>
 
-        <p className="mt-8 border-t border-line pt-4 text-[11px] leading-relaxed text-ink-faint">
-          SignSync recognises <strong className="font-medium text-ink-muted">static hand gestures</strong> from a closed
-          vocabulary. It is not a sign-language translator and does not interpret grammar, motion or facial expression.
-          Live inference images are processed in memory and are not stored.
+        <p className="mt-8 border-t border-line pt-4 text-[11px] leading-relaxed text-ivory-faint">
+          SignSync matches <strong className="font-medium text-ivory-muted">twelve static handshapes</strong> using
+          deterministic geometry over 21 landmarks. It is not a trained ML model, not validated for ASL/ISL sign
+          language fluency, and retains zero camera frames during inference.
         </p>
       </main>
 
@@ -391,9 +386,9 @@ export default function RecognitionApp() {
 
 function Metric({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="rounded-xl border border-line bg-paper-card px-3.5 py-2.5">
+    <div className="rounded-xl border border-line bg-surface px-3.5 py-2.5">
       <span className="label-mono">{label}</span>
-      <p className={`mt-1 truncate text-[0.9rem] text-ink ${mono ? 'font-mono text-[0.78rem]' : 'tabular'}`}>{value}</p>
+      <p className={`mt-1 truncate text-[0.9rem] text-ivory ${mono ? 'font-mono text-[0.78rem]' : 'tabular'}`}>{value}</p>
     </div>
   )
 }
