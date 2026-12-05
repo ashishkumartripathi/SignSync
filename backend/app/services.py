@@ -21,6 +21,7 @@ from .errors import (
 )
 from .logging_setup import get_logger
 from .model_registry import ModelEntry, ModelRegistry, RegistryError
+from .privacy_audit import SecurityAuditLog
 from .vision.cnn import ClassifierUnavailable, CnnClassifier
 from .vision.hand_detector import HandDetector, HandObservation
 from .vision.imageops import decode_base64_image, decode_rgb
@@ -60,6 +61,7 @@ class RecognitionService:
         self._landmark_ml: LandmarkMLClassifier | None = None
         self._active_ml_id: str | None = None
         self._dataset_store: DatasetStore | None = None
+        self.audit_log = SecurityAuditLog(settings.data_dir, hmac_key=settings.audit_hmac_key)
         self._lock = threading.Lock()
         self.started_at = time.time()
         self.startup_error: str | None = None

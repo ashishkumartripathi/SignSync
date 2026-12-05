@@ -98,7 +98,7 @@ def create_app(settings: Settings | None = None, service: RecognitionService | N
             CORSMiddleware,
             allow_origins=list(settings.cors_origins),
             allow_credentials=False,
-            allow_methods=["GET", "POST", "OPTIONS"],
+            allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
             allow_headers=["Content-Type", REQUEST_ID_HEADER, "Authorization"],
             expose_headers=[REQUEST_ID_HEADER, "X-Response-Time-Ms"],
             max_age=600,

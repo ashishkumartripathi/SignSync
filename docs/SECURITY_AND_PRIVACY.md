@@ -1,61 +1,54 @@
 # SignSync — Security & Privacy Architecture
 
-Last reconciled: **2026-12-05** against [`backend/app/main.py`](../backend/app/main.py), [`backend/app/routes.py`](../backend/app/routes.py), [`backend/app/dataset_routes.py`](../backend/app/dataset_routes.py), and [`backend/app/dataset/store.py`](../backend/app/dataset/store.py).
+Last reconciled: **2026-12-05** against [`backend/app/main.py`](../backend/app/main.py), [`backend/app/routes.py`](../backend/app/routes.py), [`backend/app/dataset_routes.py`](../backend/app/dataset_routes.py), [`backend/app/dataset/consent.py`](../backend/app/dataset/consent.py), [`backend/app/dataset/store.py`](../backend/app/dataset/store.py), and [`backend/app/privacy_audit.py`](../backend/app/privacy_audit.py).
+
+> **Classification Notice:** Captured PNG hand images and extracted `79`-float `manifest.jsonl` landmark vectors are linkable biometric-adjacent data, not anonymous statistics. This codebase enforces technical safeguards and makes no formal regulatory compliance certification claim.
 
 ---
 
-## 1. Frame Privacy vs. Operator Dataset Capture (Actual Implementation)
-
-Previous documentation claimed Signary contained no dataset-collection endpoint. That is no longer accurate after merging the dataset capture and training workflow:
+## 1. Frame Privacy vs. Operator Dataset Capture
 
 1. **Zero Retention on Live Inference (`/api/v1/predict/frame`, `/api/v1/predict/image`)**:
    - Uploaded images and webcam frames are decoded in RAM (`io.BytesIO` -> NumPy array), classified, and discarded immediately upon response completion.
    - Inference routes never write images, crops, landmarks, or transcript text to `SIGNARY_DATA_DIR` or any database.
-   - Logging emits structured operational metadata only (`request_id`, latency, status), never raw pixel payloads or base64 strings.
+   - Logging emits structured operational metadata only (`request_id`, path, status, latency), never raw pixel payloads or base64 strings.
 
 2. **Operator-Gated Local Dataset Capture (`/api/v1/dataset/*`)**:
-   - The routes under `/api/v1/dataset/*`, `POST /api/v1/models/{model_id}/promote`, and `POST /api/v1/models/rollback` **are mounted** in [`backend/app/main.py`](../backend/app/main.py).
-   - **Disabled by default**: `SIGNARY_ENABLE_DATA_CAPTURE` defaults to `false` in [`backend/app/config.py`](../backend/app/config.py). Every protected endpoint rejects requests with **HTTP `403` (`dataset_capture_disabled`)** unless explicitly enabled by the operator.
+   - Disabled by default (`SIGNARY_ENABLE_DATA_CAPTURE=false`): every dataset, consent, retention, audit, and model-admin endpoint rejects with **HTTP `403` (`dataset_capture_disabled`)** and writes **zero files** inside `SIGNARY_DATA_DIR`.
    - **Operator boundary (`require_operator_access`)**: When `SIGNARY_ENABLE_DATA_CAPTURE=true`:
-     - If `SIGNARY_OPERATOR_TOKEN` is configured, callers must supply `Authorization: Bearer <token>`, compared via constant-time `hmac.compare_digest`.
-     - If `SIGNARY_OPERATOR_TOKEN` is empty, only loopback client hosts (`127.0.0.1`, `::1`, `localhost`, `testclient`) are permitted.
-   - **Explicit consent enforcement**: `POST /api/v1/dataset/samples` checks `consent_granted === true` server-side before decoding or persisting any bytes; omitting consent returns **HTTP `403` (`consent_required`)**.
+     - If `SIGNARY_OPERATOR_TOKEN` is set, callers must supply `Authorization: Bearer <token>`, compared via constant-time `hmac.compare_digest`.
+     - If `SIGNARY_OPERATOR_TOKEN` is empty, only unproxied loopback client hosts (`127.0.0.1`, `::1`, `localhost`, `testclient`) are permitted; requests containing `X-Forwarded-For` or `Forwarded` headers are rejected with **HTTP `403` (`operator_auth_required`)**.
 
 ---
 
-## 2. Input Validation & Resource Bounds
+## 2. Purpose-Bound Consent, Deletion & Retention
 
-- **Upload size limits**:
-  - `POST /api/v1/predict/image` (multipart): checked via `Content-Length` pre-guard and buffered read limit (`SIGNARY_MAX_UPLOAD_BYTES`, default `8,388,608` bytes / 8 MiB).
-  - `POST /api/v1/predict/frame` & JSON base64 payloads: capped by `SIGNARY_MAX_BASE64_CHARS` (`12,582,912`) and `SIGNARY_MAX_FRAME_BYTES` (`3,145,728` bytes / 3 MiB).
-- **Decompression-bomb protection**: `decode_rgb` verifies MIME/header validity (`image/jpeg`, `image/png`, `image/webp`) and rejects images exceeding `SIGNARY_MAX_IMAGE_PIXELS` (`24,000,000` pixels).
-- **Strict request schemas**: Pydantic models (`FrameRequest`, `ImageUrlRequest`, `SampleCaptureRequest`, `TrainRequest`, `RollbackRequest`) use `ConfigDict(extra="forbid")`, rejecting unknown fields and bounding `confidenceThreshold` (`[0.2, 0.99]`) and `marginThreshold` (`[0.0, 0.99]`) so clients cannot disable rejection.
-- **Path-traversal defense**: `DatasetStore` validates `dataset_id`, `label`, `subject_id`, and `session_id` against strict safe-slug allowlists (`[A-Za-z0-9_-]`) and verifies resolved target paths stay within `SIGNARY_DATA_DIR`.
-
----
-
-## 3. Model Integrity & Promotion Guardrails
-
-- **SHA-256 verification**: Inherited binary weights (`signary-cnn-v1/model.h5` and `labels.json`) are hash-checked against [`backend/models/registry.json`](../backend/models/registry.json) at load time (`backend/app/model_registry.py`); tampered or mismatched files fail integrity validation.
-- **Evaluation gating**: `signary-cnn-v1` is recorded as `status: "failed_evaluation"`, `usable: false`, `validated: false`. `ModelRegistry.promote()` refuses to activate or promote any unusable or unvalidated model entry.
+- **Purpose-Bound Consent (`ConsentLedger`):** Stored lazily at `SIGNARY_DATA_DIR/consent/consent_records.jsonl`. Tracks explicit `consent_granted`, allowed `purpose` (`landmark_training`, `gesture_evaluation`, `temporal_training`), and `consent_version`. Consent for one purpose does not authorize other purposes.
+- **Withdrawal & Collection Blocking:** `POST /api/v1/dataset/consent/withdraw` records withdrawal (globally or per purpose), triggers cascading deletion of existing participant PNGs and manifest rows by default, and blocks subsequent captures (`403 consent_withdrawn`) unless `allow_reconsent=true` is explicitly supplied.
+- **Atomic Deletion:** `DELETE /api/v1/dataset/{dataset_id}/samples/{sample_id}` and `DELETE /api/v1/dataset/subjects/{subject_id}` remove both raw PNG images and derived `manifest.jsonl` landmark entries using thread-locked atomic file replacement (`os.replace`).
+- **Retention Enforcement:** `SIGNARY_DATASET_RETENTION_DAYS` (default `30`) configures `POST /api/v1/dataset/retention/purge` (supports `dry_run` preview and live cleanup). Purges remain explicitly operator-triggered so existing datasets are never silently deleted.
+- **Limitation:** Deleting dataset samples does not unlearn weights inside previously trained `model.pkl` checkpoints or erase external offline backups.
 
 ---
 
-## 4. HTTP Security Headers & CORS
+## 3. Tamper-Evident Security Audit Logging & Key Management
 
-[`backend/app/main.py`](../backend/app/main.py) attaches the following middleware safeguards:
-- Default CORS allow-list restricted to local Vite dev origins (`http://localhost:5173`, `http://127.0.0.1:5173`) over `GET` and `POST`.
-- Response headers set on every HTTP response:
+- **Sanitized Append-Only Audit Log (`SecurityAuditLog`):** Written lazily to `SIGNARY_DATA_DIR/audit/security_audit.jsonl` (POSIX `0o600` mode when applicable). Automatically redacts secrets, bearer tokens, raw images, and landmark sequences via `FORBIDDEN_AUDIT_KEYS`.
+- **Integrity Layers:**
+  - Always computes sequential SHA-256 hash chaining (`prev_hash` -> `entry_hash`).
+  - When `SIGNARY_AUDIT_HMAC_KEY` is configured via runtime environment/secret manager, also attaches keyed `HMAC-SHA256` (`entry_hmac`) and a truncated key fingerprint (`key_id`) verified by `GET /api/v1/audit/events`.
+- **Key Management & Residual Limits:** `SIGNARY_AUDIT_HMAC_KEY` and `SIGNARY_OPERATOR_TOKEN` must reside only in environment secrets—never inside `SIGNARY_DATA_DIR` or Git. Even with keyed HMAC, a privileged host adversary able to read host runtime secrets and rewrite local disks could forge logs; external append-only WORM / SIEM forwarding is required for strong multi-party non-repudiation.
+
+---
+
+## 4. Input Validation, HTTP Headers & Known Residuals
+
+- **Resource bounds:** `SIGNARY_MAX_UPLOAD_BYTES` (`8 MiB`), `SIGNARY_MAX_BASE64_CHARS` (`12,582,912`), `SIGNARY_MAX_IMAGE_PIXELS` (`24,000,000`), `ConfigDict(extra="forbid")` schemas, `validate_safe_identifier`, and `.resolve().is_relative_to(...)` path confinement.
+- **HTTP Headers actually emitted by `backend/app/main.py`:**
+  - `X-Request-Id`
+  - `X-Response-Time-Ms`
   - `X-Content-Type-Options: nosniff`
-  - `X-Frame-Options: DENY`
-  - `Referrer-Policy: no-referrer`
-  - `Content-Security-Policy` restricting script/connect origins and blocking frame ancestors (`frame-ancestors 'none'`)
-  - `X-Request-ID` correlation identifier
-
----
-
-## 5. Known Residual Security Considerations
-
-1. **Reverse-proxy loopback spoofing if misconfigured**: If an operator sets `SIGNARY_ENABLE_DATA_CAPTURE=true` behind a reverse proxy running on `127.0.0.1` **without** setting `SIGNARY_OPERATOR_TOKEN`, forwarded external requests appear from `127.0.0.1` and would bypass loopback host checking. Production deployments enabling dataset routes **must** configure a high-entropy `SIGNARY_OPERATOR_TOKEN` (or leave `SIGNARY_ENABLE_DATA_CAPTURE=false`).
-2. **Process-local rate limiting**: Inference routes bound worker concurrency via a bounded thread pool (`SIGNARY_INFERENCE_WORKERS=2`, `SIGNARY_INFERENCE_QUEUE_TIMEOUT=5.0`), but there is no distributed/IP rate limiter at the application layer; reverse-proxy rate limiting is recommended for internet-facing deployments.
-3. **Unauthenticated read of `/api/v1/models`**: Model registry public metadata (`GET /api/v1/models`) is readable intentionally for transparency (`failed_evaluation` status visibility), while mutating `/promote` and `/rollback` require operator authorization.
+  - `X-Frame-Options: SAMEORIGIN`
+  - `Referrer-Policy: strict-origin-when-cross-origin`
+  - *(Note: `Content-Security-Policy` is not currently set by `main.py` and should be configured at a TLS 1.2+ reverse proxy before any non-localhost deployment.)*
+- **CORS:** Restricted to `SIGNARY_CORS_ORIGINS` (`http://localhost:5173`, `http://127.0.0.1:5173`) for `GET`, `POST`, `DELETE`, `OPTIONS`.

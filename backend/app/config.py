@@ -121,6 +121,8 @@ class Settings:
     data_dir: Path = BACKEND_ROOT / "data"
     enable_data_capture: bool = False
     operator_token: str = ""
+    dataset_retention_days: int = 30
+    audit_hmac_key: str = ""
 
     # --- logging ---
     log_level: str = "INFO"
@@ -176,6 +178,8 @@ def load_settings() -> Settings:
         data_dir=Path(_env_str("SIGNARY_DATA_DIR", str(BACKEND_ROOT / "data"))),
         enable_data_capture=_env_bool("SIGNARY_ENABLE_DATA_CAPTURE", False),
         operator_token=_env_str("SIGNARY_OPERATOR_TOKEN", ""),
+        dataset_retention_days=max(1, _env_int("SIGNARY_DATASET_RETENTION_DAYS", 30)),
+        audit_hmac_key=_env_str("SIGNARY_AUDIT_HMAC_KEY", ""),
         log_level=_env_str("SIGNARY_LOG_LEVEL", "INFO").upper(),
         log_json=_env_bool("SIGNARY_LOG_JSON", True),
     )
