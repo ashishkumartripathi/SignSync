@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import pickle
+import uuid
 from datetime import datetime, timezone
 from typing import Any
 
@@ -24,6 +25,19 @@ from app.config import Settings
 from app.dataset.store import DatasetStore
 from app.model_registry import ModelRegistry
 from training.split_dataset import split_feature_records
+
+
+def _generate_model_id(dataset_id: str) -> tuple[str, str]:
+    """Return a ``(timestamp, model_id)`` pair that is unique within a second.
+
+    A second-resolution timestamp is not enough: the training endpoint can be
+    called twice inside the same second (train → promote → retrain), which raised
+    ``RegistryError: Model id '...' already exists``. The random suffix keeps ids
+    sortable by time while making collisions negligible.
+    """
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    suffix = uuid.uuid4().hex[:6]
+    return stamp, f"signary-landmark-ml-{dataset_id}-{stamp}-{suffix}"
 
 
 def _build_candidate_pipelines(seed: int = 42) -> dict[str, Pipeline]:
@@ -188,8 +202,7 @@ def train_landmark_model(
     test_metrics["split_strategy"] = splits["strategy"]
 
     validated = bool(test_metrics["macro_f1"] >= min_test_f1)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    model_id = f"signary-landmark-ml-{dataset_id}-{stamp}"
+    stamp, model_id = _generate_model_id(dataset_id)
 
     out_dir = settings.model_dir / "landmark_ml" / model_id
     out_dir.mkdir(parents=True, exist_ok=True)
