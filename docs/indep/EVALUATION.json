@@ -1,8 +1,8 @@
 {
   "engine": "accsyn-geometry-v1",
   "version": "0.1.0",
-  "generatedAt": "2026-12-05T13:40:12+00:00",
-  "gitCommit": "9e1a04da19f9b540de6bc67fca45666378395197",
+  "generatedAt": "2026-12-05T13:47:41+00:00",
+  "gitCommit": "2630ef471bc8d3d8e058ea0affb4de2bfda7d0ae",
   "environment": {
     "python": "3.12.2",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -148,15 +148,15 @@
   "latency": {
     "classify": {
       "n": 300,
-      "p50Ms": 0.151,
-      "p95Ms": 0.225,
-      "meanMs": 0.159,
-      "maxMs": 0.293
+      "p50Ms": 0.147,
+      "p95Ms": 0.165,
+      "meanMs": 0.15,
+      "maxMs": 0.298
     },
     "detect": {
       "n": 30,
       "p50Ms": 8.521,
-      "p95Ms": 8.957,
+      "p95Ms": 9.283,
       "frame": "640x480 blank",
       "handDetected": false,
       "note": "Detector pass on a blank frame; it bounds detector cost but does not include a hand to find."
