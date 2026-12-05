@@ -244,7 +244,10 @@ h2 {
 
 .stage__viewport {
   position: relative;
-  aspect-ratio: 4 / 3;
+  /* 16:10, not 4:3: at 1440x900 a 4:3 stage pushed the camera controls ~48 px
+     below the fold. The stage is cropped by object-fit, so the ratio only has to
+     fit the screen. */
+  aspect-ratio: 16 / 10;
   height: auto;
   min-height: 0;
   background:
