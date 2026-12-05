@@ -1,0 +1,465 @@
+{
+  "generatedAt": "2026-12-05T19:37:59.104Z",
+  "reviewed": false,
+  "reviewStatus": "NOT_REVIEWED",
+  "entries": 19,
+  "assessments": [
+    {
+      "id": "hello",
+      "label": "Hello",
+      "handCount": 1,
+      "animation": "hello",
+      "pose": "flat_open",
+      "catalogueVerification": "partially_verified",
+      "overall": "IMPLEMENTATION_APPROXIMATE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_APPROXIMATE",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "repetition": "IMPLEMENTATION_APPROXIMATE",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": null,
+      "concerns": [
+        "Wave amplitude and hand height are presentation choices.",
+        "Looping is not sourced."
+      ]
+    },
+    {
+      "id": "my-name-is",
+      "label": "My Name Is",
+      "handCount": 2,
+      "animation": "name",
+      "pose": "h_both",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_MISSING_FEATURE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "movement": "IMPLEMENTATION_APPROXIMATE",
+        "contact": "IMPLEMENTATION_MISSING_FEATURE",
+        "repetition": "IMPLEMENTATION_APPROXIMATE",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": 0.5660161514842474,
+      "concerns": [
+        "No contact between the H hands.",
+        "The fingerspelled half of the phrase is absent by design."
+      ]
+    },
+    {
+      "id": "thank-you",
+      "label": "Thank You",
+      "handCount": 1,
+      "animation": "thank_you",
+      "pose": "flat_open",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_APPROXIMATE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_APPROXIMATE",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_APPROXIMATE",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": null,
+      "concerns": [
+        "Start position relative to the face is not verifiable in-scene."
+      ]
+    },
+    {
+      "id": "yes",
+      "label": "Yes",
+      "handCount": 1,
+      "animation": "yes",
+      "pose": "fist_s",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_APPROXIMATE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_APPROXIMATE",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "repetition": "IMPLEMENTATION_APPROXIMATE",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MATCHES_DESCRIPTION"
+      },
+      "separation": null,
+      "concerns": [
+        "Looping is not sourced."
+      ]
+    },
+    {
+      "id": "no",
+      "label": "No",
+      "handCount": 1,
+      "animation": "no",
+      "pose": "no_hand",
+      "catalogueVerification": "partially_verified",
+      "overall": "IMPLEMENTATION_MISSING_FEATURE",
+      "features": {
+        "handshape": "SOURCE_AMBIGUOUS",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "SOURCE_AMBIGUOUS",
+        "movement": "IMPLEMENTATION_APPROXIMATE",
+        "contact": "IMPLEMENTATION_MISSING_FEATURE",
+        "repetition": "IMPLEMENTATION_APPROXIMATE",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": null,
+      "concerns": [
+        "The tap is implied by finger flexion rather than contact.",
+        "Handshape rests on one secondary source."
+      ]
+    },
+    {
+      "id": "help",
+      "label": "Help",
+      "handCount": 2,
+      "animation": "help",
+      "pose": "a_loose",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_MISSING_FEATURE",
+      "features": {
+        "handshape": "IMPLEMENTATION_APPROXIMATE",
+        "orientation": "IMPLEMENTATION_APPROXIMATE",
+        "location": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_MISSING_FEATURE",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": 0.6720097434696449,
+      "concerns": [
+        "The support contact is absent, so the sign reads as two hands rising in parallel."
+      ]
+    },
+    {
+      "id": "i-love-you",
+      "label": "I Love You",
+      "handCount": 1,
+      "animation": null,
+      "pose": "ily",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "SOURCE_AMBIGUOUS"
+      },
+      "separation": null,
+      "concerns": [
+        "The only entry whose every documented parameter is either matched or genuinely absent from the source."
+      ]
+    },
+    {
+      "id": "please",
+      "label": "Please",
+      "handCount": 1,
+      "animation": "please",
+      "pose": "flat_open",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_APPROXIMATE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "location": "IMPLEMENTATION_APPROXIMATE",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_APPROXIMATE",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": null,
+      "concerns": [
+        "Contact with the chest cannot occur; the circle is performed in mid-air."
+      ]
+    },
+    {
+      "id": "sorry",
+      "label": "Sorry",
+      "handCount": 1,
+      "animation": "sorry",
+      "pose": "fist_a",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_APPROXIMATE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_APPROXIMATE",
+        "movement": "IMPLEMENTATION_APPROXIMATE",
+        "contact": "IMPLEMENTATION_APPROXIMATE",
+        "repetition": "IMPLEMENTATION_APPROXIMATE",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": null,
+      "concerns": [
+        "Rotation direction and plane are not the described circle on the chest.",
+        "Only one rotation, where the source says a couple."
+      ]
+    },
+    {
+      "id": "stop",
+      "label": "Stop",
+      "handCount": 2,
+      "animation": "stop",
+      "pose": "flat_open",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_MISSING_FEATURE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "location": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "movement": "IMPLEMENTATION_APPROXIMATE",
+        "contact": "IMPLEMENTATION_MISSING_FEATURE",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "SOURCE_AMBIGUOUS"
+      },
+      "separation": 0.4716621163921616,
+      "concerns": [
+        "The chop stops in mid-air half a palm above the target."
+      ]
+    },
+    {
+      "id": "pain",
+      "label": "Pain",
+      "handCount": 2,
+      "animation": "pain",
+      "pose": "index_both",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_MISSING_FEATURE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_MISSING_FEATURE",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": 0.5716472718104949,
+      "concerns": [
+        "Convergence stops well short of contact."
+      ]
+    },
+    {
+      "id": "eat",
+      "label": "Eat",
+      "handCount": 1,
+      "animation": "eat",
+      "pose": "o_squish",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_APPROXIMATE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_APPROXIMATE",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_APPROXIMATE",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": null,
+      "concerns": [
+        "The destination is a point in space, not a mouth."
+      ]
+    },
+    {
+      "id": "drink",
+      "label": "Drink",
+      "handCount": 1,
+      "animation": "drink",
+      "pose": "c_hand",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_APPROXIMATE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_APPROXIMATE",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_APPROXIMATE",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "SOURCE_AMBIGUOUS"
+      },
+      "separation": null,
+      "concerns": [
+        "The destination is a point in space, not a mouth."
+      ]
+    },
+    {
+      "id": "more",
+      "label": "More",
+      "handCount": 2,
+      "animation": "more",
+      "pose": "o_flat",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_MISSING_FEATURE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "IMPLEMENTATION_MISSING_FEATURE",
+        "location": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_MISSING_FEATURE",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "SOURCE_AMBIGUOUS"
+      },
+      "separation": 0.5677162575721741,
+      "concerns": [
+        "Palms do not face each other.",
+        "No tap: the hands close toward each other and stop short."
+      ]
+    },
+    {
+      "id": "bathroom",
+      "label": "Bathroom",
+      "handCount": 1,
+      "animation": "bathroom",
+      "pose": "t_hand",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_APPROXIMATE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "location": "IMPLEMENTATION_APPROXIMATE",
+        "movement": "IMPLEMENTATION_APPROXIMATE",
+        "contact": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": null,
+      "concerns": [
+        "Rendered as the twisting variant, not the shaking primary form."
+      ]
+    },
+    {
+      "id": "how",
+      "label": "How",
+      "handCount": 2,
+      "animation": "how",
+      "pose": "curved_both",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_MISSING_FEATURE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "IMPLEMENTATION_APPROXIMATE",
+        "location": "IMPLEMENTATION_MISSING_FEATURE",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_MISSING_FEATURE",
+        "repetition": "IMPLEMENTATION_APPROXIMATE",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": 0.3201036547452394,
+      "concerns": [
+        "The hands never meet, so the sign loses its contact anchor.",
+        "Brow marker is what distinguishes the two readings."
+      ]
+    },
+    {
+      "id": "what",
+      "label": "What",
+      "handCount": 2,
+      "animation": "what",
+      "pose": "five_relaxed",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_APPROXIMATE",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_APPROXIMATE",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": 0.000588682794032902,
+      "concerns": [
+        "The hands graze each other at the start of the movement, which no source describes."
+      ]
+    },
+    {
+      "id": "where",
+      "label": "Where",
+      "handCount": 1,
+      "animation": "where",
+      "pose": "index_one",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+      "features": {
+        "handshape": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "movement": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "contact": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "IMPLEMENTATION_MISSING_FEATURE"
+      },
+      "separation": null,
+      "concerns": [
+        "Only the brow marker is missing; every manual parameter matches."
+      ]
+    },
+    {
+      "id": "when",
+      "label": "When",
+      "handCount": 2,
+      "animation": "when",
+      "pose": "index_both",
+      "catalogueVerification": "verified",
+      "overall": "IMPLEMENTATION_MISSING_FEATURE",
+      "features": {
+        "handshape": "IMPLEMENTATION_APPROXIMATE",
+        "orientation": "SOURCE_AMBIGUOUS",
+        "location": "IMPLEMENTATION_MISSING_FEATURE",
+        "movement": "IMPLEMENTATION_APPROXIMATE",
+        "contact": "IMPLEMENTATION_MISSING_FEATURE",
+        "repetition": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "twoHanded": "IMPLEMENTATION_MATCHES_DESCRIPTION",
+        "nonManual": "SOURCE_AMBIGUOUS"
+      },
+      "separation": 0.44792969627115475,
+      "concerns": [
+        "The orbit is centred on the dominant hand instead of the non-dominant index.",
+        "Catalogue pose and animation handshape disagree."
+      ]
+    }
+  ],
+  "measurements": {
+    "unit": "stage units (1 palm length = 0.91)",
+    "handSeparation": {
+      "my-name-is": 0.5660161514842474,
+      "help": 0.6720097434696449,
+      "stop": 0.4716621163921616,
+      "pain": 0.5716472718104949,
+      "more": 0.5677162575721741,
+      "how": 0.3201036547452394,
+      "what": 0.000588682794032902,
+      "when": 0.44792969627115475
+    }
+  }
+}

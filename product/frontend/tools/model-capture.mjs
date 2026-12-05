@@ -38,6 +38,7 @@ const PORT = Number(arg('port', '8137'))
 const CYCLES = Number(arg('cycles', '5'))
 const ZOOM = Number(arg('zoom', '0'))
 const ONLY = (arg('only', '') || '').split(',').filter(Boolean)
+const PACKET = process.argv.includes('--packet')
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -280,6 +281,25 @@ async function main() {
       await waitFor('document.readyState === "complete"')
     }
 
+    const setSeek = async (fraction) => {
+      await evaluate(`(() => {
+        const input = document.querySelector('.asl__timeline');
+        if (!input || input.disabled) return false;
+        input.value = String(${fraction} * 1000);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      })()`)
+      await sleep(220)
+    }
+
+    const clickButton = async (label) => {
+      await evaluate(`(() => {
+        const node = [...document.querySelectorAll('.btn')].find((b) => b.textContent.trim() === ${JSON.stringify(label)});
+        if (node) node.click();
+      })()`)
+      await sleep(320)
+    }
+
     const shoot = async (name) => {
       const shot = await client.send('Page.captureScreenshot', { format: 'png' })
       const file = path.join(OUT, `${name}.png`)
@@ -371,6 +391,27 @@ async function main() {
       if ((state.state === 'ready' || state.frames > 10) && state.title === label) loaded += 1
     }
     check('every catalogue entry loads its pose', loaded === 19, `${loaded}/19`)
+
+    // ------------------------------------------------------ review packet
+    if (PACKET) {
+      for (let index = 0; index < labels.length; index += 1) {
+        const label = labels[index]
+        const slug = `${String(index + 1).padStart(2, '0')}-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
+        await selectSign(label)
+        await clickButton('Front')
+        await setSeek(0)
+        await shoot(`review-${slug}-start`)
+        await setSeek(1)
+        await shoot(`review-${slug}-end`)
+        await clickButton('Back')
+        await shoot(`review-${slug}-back`)
+        await clickButton('Front')
+        await drag(133)
+        await shoot(`review-${slug}-side`)
+        await clickButton('Front')
+        console.log(`  packet ${slug}`)
+      }
+    }
 
     // ------------------------------------------------------------- poses
     if (ZOOM) {

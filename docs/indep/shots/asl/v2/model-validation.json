@@ -1,24 +1,24 @@
 {
-  "generatedAt": "2026-12-05T19:25:44.682Z",
+  "generatedAt": "2026-12-05T19:38:25.216Z",
   "base": "http://127.0.0.1:8137",
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "views": {
     "front": {
       "file": "docs\\indep\\shots\\asl\\v2\\open-palm-front-1440.png",
-      "bytes": 181160
+      "bytes": 181179
     },
     "threeQuarter": {
       "file": "docs\\indep\\shots\\asl\\v2\\open-palm-threequarter-1440.png",
-      "bytes": 180924
+      "bytes": 180993
     },
     "side": {
       "file": "docs\\indep\\shots\\asl\\v2\\open-palm-side-1440.png",
-      "bytes": 176506
+      "bytes": 176504
     },
     "back": {
       "file": "docs\\indep\\shots\\asl\\v2\\open-palm-back-1440.png",
-      "bytes": 180410
+      "bytes": 180400
     }
   },
   "poses": [
@@ -28,7 +28,7 @@
       "seek": null,
       "note": "Open palm (HELLO start pose)",
       "file": "docs\\indep\\shots\\asl\\v2\\open-palm-1440.png",
-      "bytes": 181113
+      "bytes": 181060
     },
     {
       "id": "closed-fist",
@@ -37,7 +37,7 @@
       "drag": 130,
       "note": "Closed fist (S hand), viewed from the side so the curl is legible",
       "file": "docs\\indep\\shots\\asl\\v2\\closed-fist-1440.png",
-      "bytes": 175009
+      "bytes": 172687
     },
     {
       "id": "c-hand",
@@ -45,7 +45,7 @@
       "seek": null,
       "note": "C hand (DRINK)",
       "file": "docs\\indep\\shots\\asl\\v2\\c-hand-1440.png",
-      "bytes": 178703
+      "bytes": 178551
     },
     {
       "id": "o-hand",
@@ -53,7 +53,7 @@
       "seek": null,
       "note": "Flat O (MORE)",
       "file": "docs\\indep\\shots\\asl\\v2\\o-hand-1440.png",
-      "bytes": 195160
+      "bytes": 194495
     },
     {
       "id": "ily",
@@ -61,7 +61,7 @@
       "seek": null,
       "note": "I LOVE YOU (static)",
       "file": "docs\\indep\\shots\\asl\\v2\\ily-1440.png",
-      "bytes": 179133
+      "bytes": 179268
     },
     {
       "id": "h-hand",
@@ -69,7 +69,7 @@
       "seek": null,
       "note": "H hand (NAME)",
       "file": "docs\\indep\\shots\\asl\\v2\\h-hand-1440.png",
-      "bytes": 200282
+      "bytes": 200514
     },
     {
       "id": "stop",
@@ -77,7 +77,7 @@
       "seek": 0.5,
       "note": "Two-handed STOP, mid-sequence",
       "file": "docs\\indep\\shots\\asl\\v2\\stop-1440.png",
-      "bytes": 200995
+      "bytes": 201504
     },
     {
       "id": "help",
@@ -85,14 +85,14 @@
       "seek": 0.5,
       "note": "Two-handed HELP, mid-sequence",
       "file": "docs\\indep\\shots\\asl\\v2\\help-1440.png",
-      "bytes": 188544
+      "bytes": 188412
     }
   ],
   "lifecycle": {
     "cycles": 5,
     "drawsWhileUnmounted": [
-      36424,
-      36424
+      108866,
+      108866
     ],
     "contextsCreated": 6,
     "contextsReleased": 6,
@@ -133,12 +133,12 @@
     {
       "name": "playback advances the timeline",
       "pass": true,
-      "detail": "0 → 444"
+      "detail": "0 → 556"
     },
     {
       "name": "pause holds position",
       "pass": true,
-      "detail": "444 → 444"
+      "detail": "556 → 556"
     },
     {
       "name": "scrubbing visits every position",
@@ -163,7 +163,7 @@
     {
       "name": "no render loop after unmount",
       "pass": true,
-      "detail": "36424 → 36424 draws"
+      "detail": "108866 → 108866 draws"
     },
     {
       "name": "no canvas left in the DOM",
@@ -196,7 +196,7 @@
     "height": 398
   },
   "performance": {
-    "fps": 4.7,
+    "fps": 15.3,
     "drawCallsPerFrame": 37,
     "note": "headless Chromium renders through SwiftShader (software), so fps is a floor rather than a GPU figure; draw calls per frame is hardware independent"
   },

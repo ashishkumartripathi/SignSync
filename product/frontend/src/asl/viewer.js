@@ -19,6 +19,7 @@ import { POSES } from './poses.js'
 import { sample } from './animations.js'
 import { buildHand, createHandMaterials, disposeHandMaterials } from './hand.js'
 import { resolveContact } from './contact.js'
+import { HAND_SCALE, PALM_CENTRE_Y, PALM_HALF, SLOT_X, STAGE_Y } from './layout.js'
 
 const CAMERA_FRONT = new THREE.Vector3(0, 0.46, 5.3)
 const CAMERA_BACK = new THREE.Vector3(0, 0.46, -5.3)
@@ -26,15 +27,8 @@ const TARGET = new THREE.Vector3(0, 0.34, 0)
 
 // The V2 hand is 2.03 units tall (stump to middle fingertip) against V1's 1.63,
 // because the palm-to-finger proportion is now anatomical. The slot scale keeps
-// the silhouette in the same share of the stage it had before.
-const HAND_SCALE = 0.92
-const STAGE_Y = -0.41
-const SLOT_X = 0.68
-/** Height of the palm's centre inside the hand, in hand units. */
-const PALM_CENTRE_Y = 0.495
-
-/** Palm extent in stage units, used by the contact resolver. */
-const PALM_HALF = { x: 0.386, y: 0.46 }
+// the silhouette in the same share of the stage it had before. The numbers live
+// in layout.js so the fidelity audit measures the layout that actually renders.
 
 export function createViewer(canvas, { onTick } = {}) {
   const materials = createHandMaterials()
