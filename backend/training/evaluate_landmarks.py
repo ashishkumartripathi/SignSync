@@ -226,6 +226,12 @@ def compute_landmark_metrics(
             )
         calibration_report: dict[str, Any] = {
             "empiricallyCalibrated": False,
+            "sampleCount": len(scored),
+            "minRecommendedSamples": 100,
+            "sampleSizeSufficient": len(scored) >= 100,
+            "assessmentStatus": (
+                "insufficient_sample_size" if len(scored) < 100 else "uncalibrated_score"
+            ),
             "note": "Model scores checked against empirical hit rate; geometric/uncalibrated scores are not true posterior probabilities.",
             "expectedCalibrationError": round(ece, 4),
             "maxCalibrationError": round(mce, 4),
@@ -234,6 +240,10 @@ def compute_landmark_metrics(
     else:
         calibration_report = {
             "empiricallyCalibrated": False,
+            "sampleCount": 0,
+            "minRecommendedSamples": 100,
+            "sampleSizeSufficient": False,
+            "assessmentStatus": "no_scores",
             "note": "Confidence scores unavailable on supplied records.",
             "expectedCalibrationError": None,
             "maxCalibrationError": None,

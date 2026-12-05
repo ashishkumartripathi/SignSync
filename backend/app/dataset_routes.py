@@ -719,13 +719,15 @@ def add_sample_annotation(payload: AnnotationCreateRequest, request: Request) ->
     "/dataset/{dataset_id}/annotations",
     tags=["dataset"],
     dependencies=[Depends(require_operator_access)],
-    summary="Inspect dataset annotation resolution and disagreement counts",
+    summary="Inspect dataset annotation resolution, disagreements, and kappa agreement metrics",
 )
 def summarize_dataset_annotations(dataset_id: str, request: Request) -> dict[str, Any]:
     settings = request.app.state.settings
     ledger = AnnotationLedger(settings.data_dir)
     try:
-        return ledger.summarize_dataset(dataset_id)
+        summary = ledger.summarize_dataset(dataset_id)
+        summary["agreement"] = ledger.compute_inter_annotator_agreement(dataset_id)
+        return summary
     except AnnotationError as exc:
         raise ApiError(exc.status_code, exc.code, exc.message) from exc
 

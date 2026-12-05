@@ -28,7 +28,12 @@ class AnnotationError(ValueError):
         self.status_code = status_code
 
 
-def validate_annotation_label(label: str | None, state: str) -> str | None:
+def validate_annotation_label(
+    label: str | None,
+    state: str,
+    *,
+    allowed_labels: frozenset[str] | set[str] | None = None,
+) -> str | None:
     if state in ("uncertain", "unclassifiable"):
         if label is None:
             return None
@@ -38,13 +43,21 @@ def validate_annotation_label(label: str | None, state: str) -> str | None:
             "assigned_label is required when annotation_state='labeled'.",
             400,
         )
-    if label in CORE_LANDMARK_MAP or label in EXTENDED_ANNOTATION_LABELS:
-        return label
-    # Also permit explicit custom gesture IDs validated cleanly as safe identifiers
-    try:
-        return validate_safe_identifier(label, "assigned_label")
-    except DatasetError as exc:
-        raise AnnotationError(exc.code, exc.message, exc.status_code) from exc
+    valid_vocab = (
+        set(allowed_labels)
+        if allowed_labels is not None
+        else (set(CORE_LANDMARK_MAP.keys()) | set(EXTENDED_ANNOTATION_LABELS))
+    )
+    if label not in valid_vocab:
+        raise AnnotationError(
+            "invalid_annotation_label",
+            (
+                f"Label {label!r} is outside the defined SignSync vocabulary. "
+                f"Use one of {sorted(CORE_LANDMARK_MAP.keys())} or {sorted(EXTENDED_ANNOTATION_LABELS)}."
+            ),
+            400,
+        )
+    return label
 
 
 class AnnotationLedger:
@@ -92,6 +105,7 @@ class AnnotationLedger:
         confidence_self_report: float | None = None,
         notes: str = "",
         adjudicated_from_ids: list[str] | None = None,
+        allowed_labels: frozenset[str] | set[str] | None = None,
     ) -> dict[str, Any]:
         """Append an immutable annotation revision; never overwrites prior annotations."""
         if truth_source not in ALLOWED_TRUTH_SOURCES:
@@ -116,7 +130,9 @@ class AnnotationLedger:
         except DatasetError as exc:
             raise AnnotationError(exc.code, exc.message, exc.status_code) from exc
 
-        clean_label = validate_annotation_label(assigned_label, annotation_state)
+        clean_label = validate_annotation_label(
+            assigned_label, annotation_state, allowed_labels=allowed_labels
+        )
         if confidence_self_report is not None and not (0.0 <= float(confidence_self_report) <= 1.0):
             raise AnnotationError(
                 "invalid_confidence_report",
@@ -284,3 +300,167 @@ class AnnotationLedger:
             if removed:
                 atomic_fsync_write(path, "".join(json.dumps(e) + "\n" for e in kept))
             return removed
+
+    @staticmethod
+    def _cohens_kappa_pair(
+        labels_a: list[str], labels_b: list[str], *, min_shared_samples: int = 5
+    ) -> dict[str, Any]:
+        n = len(labels_a)
+        if n < 2:
+            return {
+                "shared_samples": n,
+                "observed_agreement": None,
+                "expected_agreement": None,
+                "cohens_kappa": None,
+                "sufficient_sample_size": False,
+                "status": "insufficient_shared_samples",
+            }
+        observed = sum(1 for a, b in zip(labels_a, labels_b) if a == b) / n
+        cats = sorted(set(labels_a) | set(labels_b))
+        expected = sum(
+            (labels_a.count(c) / n) * (labels_b.count(c) / n) for c in cats
+        )
+        if abs(1.0 - expected) < 1e-12:
+            return {
+                "shared_samples": n,
+                "observed_agreement": round(observed, 4),
+                "expected_agreement": round(expected, 4),
+                "cohens_kappa": None,
+                "sufficient_sample_size": n >= min_shared_samples,
+                "status": "undefined_degenerate_marginal",
+            }
+        kappa = (observed - expected) / (1.0 - expected)
+        return {
+            "shared_samples": n,
+            "observed_agreement": round(observed, 4),
+            "expected_agreement": round(expected, 4),
+            "cohens_kappa": round(float(kappa), 4),
+            "sufficient_sample_size": n >= min_shared_samples,
+            "status": "ok" if n >= min_shared_samples else "computed_low_sample_warning",
+        }
+
+    def compute_inter_annotator_agreement(
+        self,
+        dataset_id: str,
+        *,
+        min_shared_samples: int = 5,
+    ) -> dict[str, Any]:
+        """Compute pairwise Cohen's kappa and Fleiss' kappa across independent human ratings.
+
+        Excludes adjudicator decisions (post-hoc tie-breakers) and synthetic generator
+        labels. Never fabricates scores when sample overlap or variance is insufficient.
+        """
+        with interprocess_file_lock(self.lock_path):
+            events = self._load_unlocked(dataset_id)
+
+        human_events = [e for e in events if e.get("truth_source") == "human_annotator"]
+        if not human_events:
+            return {
+                "dataset_id": dataset_id,
+                "human_rating_events": 0,
+                "independent_raters": [],
+                "pairwise_cohens_kappa": {},
+                "mean_cohens_kappa": None,
+                "cohens_kappa_status": "insufficient_human_ratings",
+                "fleiss_kappa": None,
+                "fleiss_kappa_status": "insufficient_human_ratings",
+                "multi_rated_samples": 0,
+            }
+
+        # Latest independent human decision per (sample_id, annotator_id)
+        per_sample_rater: dict[str, dict[str, str]] = defaultdict(dict)
+        raters_set: set[str] = set()
+        for ev in human_events:
+            sid = str(ev["sample_id"])
+            rid = str(ev["annotator_id"])
+            state = str(ev.get("annotation_state") or "labeled")
+            token = (
+                str(ev["assigned_label"])
+                if state == "labeled" and ev.get("assigned_label")
+                else f"__{state}__"
+            )
+            per_sample_rater[sid][rid] = token
+            raters_set.add(rid)
+
+        raters = sorted(raters_set)
+        pairwise: dict[str, dict[str, Any]] = {}
+        valid_kappas: list[float] = []
+        reliable_kappas: list[float] = []
+
+        for idx, r1 in enumerate(raters):
+            for r2 in raters[idx + 1 :]:
+                shared = [
+                    (ratings[r1], ratings[r2])
+                    for ratings in per_sample_rater.values()
+                    if r1 in ratings and r2 in ratings
+                ]
+                pair_res = self._cohens_kappa_pair(
+                    [p[0] for p in shared],
+                    [p[1] for p in shared],
+                    min_shared_samples=min_shared_samples,
+                )
+                pairwise[f"{r1}__vs__{r2}"] = pair_res
+                if pair_res["cohens_kappa"] is not None:
+                    valid_kappas.append(pair_res["cohens_kappa"])
+                    if pair_res["sufficient_sample_size"]:
+                        reliable_kappas.append(pair_res["cohens_kappa"])
+
+        mean_kappa: float | None = None
+        cohens_status = "insufficient_overlapping_pairs"
+        if reliable_kappas:
+            mean_kappa = round(sum(reliable_kappas) / len(reliable_kappas), 4)
+            cohens_status = "ok"
+        elif valid_kappas:
+            mean_kappa = round(sum(valid_kappas) / len(valid_kappas), 4)
+            cohens_status = "computed_low_sample_warning"
+
+        # Fleiss' kappa requires uniform n_raters >= 2 per item across >= 2 items
+        multi_items = {
+            sid: ratings for sid, ratings in per_sample_rater.items() if len(ratings) >= 2
+        }
+        fleiss_kappa: float | None = None
+        fleiss_status = "insufficient_multi_rater_items"
+        if len(multi_items) >= 2:
+            rater_counts = {len(r) for r in multi_items.values()}
+            if len(rater_counts) != 1:
+                fleiss_status = "unequal_rater_counts_across_samples"
+            else:
+                k_raters = next(iter(rater_counts))
+                n_items = len(multi_items)
+                cats = sorted(
+                    {lbl for r_map in multi_items.values() for lbl in r_map.values()}
+                )
+                cat_totals: dict[str, int] = defaultdict(int)
+                p_items: list[float] = []
+                for r_map in multi_items.values():
+                    counts_per_cat: dict[str, int] = defaultdict(int)
+                    for lbl in r_map.values():
+                        counts_per_cat[lbl] += 1
+                        cat_totals[lbl] += 1
+                    sum_sq = sum(c * c for c in counts_per_cat.values())
+                    p_i = (sum_sq - k_raters) / (k_raters * (k_raters - 1))
+                    p_items.append(p_i)
+                p_bar = sum(p_items) / n_items
+                total_assign = n_items * k_raters
+                p_e = sum((cat_totals[c] / total_assign) ** 2 for c in cats)
+                if abs(1.0 - p_e) < 1e-12:
+                    fleiss_status = "undefined_degenerate_marginal"
+                else:
+                    fleiss_kappa = round(float((p_bar - p_e) / (1.0 - p_e)), 4)
+                    fleiss_status = (
+                        "ok"
+                        if n_items >= min_shared_samples
+                        else "computed_low_sample_warning"
+                    )
+
+        return {
+            "dataset_id": dataset_id,
+            "human_rating_events": len(human_events),
+            "independent_raters": raters,
+            "multi_rated_samples": len(multi_items),
+            "pairwise_cohens_kappa": pairwise,
+            "mean_cohens_kappa": mean_kappa,
+            "cohens_kappa_status": cohens_status,
+            "fleiss_kappa": fleiss_kappa,
+            "fleiss_kappa_status": fleiss_status,
+        }

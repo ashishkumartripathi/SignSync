@@ -34,6 +34,26 @@ def _canonical_manifest_hash(payload: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _canonical_content_hash(payload: dict[str, Any]) -> str:
+    """Deterministic digest independent of publish timestamp or version ID."""
+    content_fields = {
+        "schema_version": payload.get("schema_version"),
+        "dataset_id": payload.get("dataset_id"),
+        "data_source": payload.get("data_source"),
+        "samples": [
+            {k: v for k, v in s.items() if k != "sample_id"}
+            for s in (payload.get("samples") or [])
+        ],
+        "exclusion_counts": payload.get("exclusion_counts"),
+        "annotation_version_digest": payload.get("annotation_version_digest"),
+        "consent_provenance": payload.get("consent_provenance"),
+        "label_distribution": payload.get("label_distribution"),
+        "split_version_id": payload.get("split_version_id"),
+    }
+    canonical = json.dumps(content_fields, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def _feature_digest(vec: list[float] | None) -> str:
     canonical = json.dumps(vec or [], separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -306,6 +326,7 @@ class DatasetVersionManager:
             "split_assignments": split_map,
             "split_validation": splits["validation"],
         }
+        payload["content_sha256"] = _canonical_content_hash(payload)
         payload["manifest_sha256"] = _canonical_manifest_hash(payload)
 
         with interprocess_file_lock(self.lock_path):
@@ -363,19 +384,39 @@ class DatasetVersionManager:
         *,
         store: DatasetStore | None = None,
         verify_disk_files: bool = True,
+        check_consent_eligibility: bool = True,
     ) -> dict[str, Any]:
-        """Verify manifest SHA-256, split integrity invariants, and optional raw artifact hashes."""
+        """Verify manifest SHA-256, content digest, split integrity, disk files, and live consent eligibility.
+
+        Historical published versions are never rewritten when consent is withdrawn
+        post-publication; instead ``training_eligible`` becomes ``False`` while
+        preserving historical manifest provenance.
+        """
         manifest = self.get_version(dataset_id, version_id)
         recorded_hash = str(manifest.get("manifest_sha256") or "")
         computed_hash = _canonical_manifest_hash(manifest)
         if not recorded_hash or recorded_hash != computed_hash:
             return {
                 "verified": False,
+                "training_eligible": False,
                 "dataset_id": dataset_id,
                 "dataset_version_id": version_id,
                 "error": "manifest_hash_mismatch",
                 "recorded_sha256": recorded_hash,
                 "computed_sha256": computed_hash,
+                "withdrawn_or_deleted_subjects": [],
+            }
+
+        recorded_content = str(manifest.get("content_sha256") or "")
+        computed_content = _canonical_content_hash(manifest)
+        if recorded_content and recorded_content != computed_content:
+            return {
+                "verified": False,
+                "training_eligible": False,
+                "dataset_id": dataset_id,
+                "dataset_version_id": version_id,
+                "error": "content_hash_mismatch",
+                "withdrawn_or_deleted_subjects": [],
             }
 
         samples = manifest.get("samples") or []
@@ -385,9 +426,11 @@ class DatasetVersionManager:
             if sp not in split_buckets:
                 return {
                     "verified": False,
+                    "training_eligible": False,
                     "dataset_id": dataset_id,
                     "dataset_version_id": version_id,
                     "error": f"invalid_split_assignment:{s.get('sample_id')}",
+                    "withdrawn_or_deleted_subjects": [],
                 }
             split_buckets[sp].append(s)
 
@@ -399,17 +442,21 @@ class DatasetVersionManager:
         except SplitValidationError as exc:
             return {
                 "verified": False,
+                "training_eligible": False,
                 "dataset_id": dataset_id,
                 "dataset_version_id": version_id,
                 "error": f"split_invalid:{exc.code}",
+                "withdrawn_or_deleted_subjects": [],
             }
 
         if split_check["split_version_id"] != manifest.get("split_version_id"):
             return {
                 "verified": False,
+                "training_eligible": False,
                 "dataset_id": dataset_id,
                 "dataset_version_id": version_id,
                 "error": "split_version_id_mismatch",
+                "withdrawn_or_deleted_subjects": [],
             }
 
         disk_mismatches: list[str] = []
@@ -424,6 +471,8 @@ class DatasetVersionManager:
                 if raw is None:
                     disk_mismatches.append(f"missing_manifest_row:{sid}")
                     continue
+                if s.get("feature_sha256") and _feature_digest(raw.get("feature_vector")) != s["feature_sha256"]:
+                    disk_mismatches.append(f"feature_sha256_mismatch:{sid}")
                 img_path = ds_dir / str(s.get("image_path") or "")
                 if not img_path.is_file():
                     disk_mismatches.append(f"missing_image:{sid}")
@@ -435,16 +484,53 @@ class DatasetVersionManager:
         if disk_mismatches:
             return {
                 "verified": False,
+                "training_eligible": False,
                 "dataset_id": dataset_id,
                 "dataset_version_id": version_id,
                 "error": "disk_artifact_mismatch",
                 "mismatches": disk_mismatches[:25],
+                "withdrawn_or_deleted_subjects": [],
             }
 
+        withdrawn_or_deleted: set[str] = set()
+        if check_consent_eligibility and manifest.get("data_source") != "synthetic":
+            with self.consent.lock():
+                consent_events = self.consent._load_events()
+            consent_by_id = {
+                str(e.get("consent_id")): e for e in consent_events if e.get("consent_id")
+            }
+            status_cache: dict[str, dict[str, Any]] = {}
+            for s in samples:
+                subj = str(s.get("subject_id") or "")
+                purpose = str(s.get("consent_purpose") or "landmark_training")
+                cid = str(s.get("consent_id") or "")
+                if self.tombstones.is_subject_quarantined(
+                    subj, dataset_id=dataset_id, consent_ledger=self.consent
+                ):
+                    withdrawn_or_deleted.add(subj)
+                    continue
+                ev = consent_by_id.get(cid)
+                if ev is None or ev.get("action") != "grant" or ev.get("subject_id") != subj:
+                    withdrawn_or_deleted.add(subj)
+                    continue
+                st = status_cache.get(subj)
+                if st is None:
+                    st = self.consent.get_subject_status(subj, dataset_id=dataset_id)
+                    status_cache[subj] = st
+                if st.get("global_withdrawn") or purpose in st.get("withdrawn_purposes", []):
+                    withdrawn_or_deleted.add(subj)
+
+        eligible = len(withdrawn_or_deleted) == 0
         return {
             "verified": True,
+            "training_eligible": eligible,
+            "eligibility_reason": (
+                None if eligible else "post_publication_consent_withdrawal_or_deletion"
+            ),
+            "withdrawn_or_deleted_subjects": sorted(withdrawn_or_deleted),
             "dataset_id": dataset_id,
             "dataset_version_id": version_id,
+            "content_sha256": computed_content,
             "manifest_sha256": computed_hash,
             "split_version_id": split_check["split_version_id"],
             "sample_count": len(samples),

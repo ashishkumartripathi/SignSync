@@ -195,10 +195,22 @@ def train_landmark_model(
     """Train candidate landmark ML models, select on validation data, evaluate on test, and register."""
     if version_id is not None:
         vm = DatasetVersionManager(settings.data_dir)
-        ver_check = vm.verify_version(dataset_id, version_id, store=store, verify_disk_files=True)
+        ver_check = vm.verify_version(
+            dataset_id,
+            version_id,
+            store=store,
+            verify_disk_files=True,
+            check_consent_eligibility=True,
+        )
         if not ver_check.get("verified"):
             raise ValueError(
                 f"Dataset version '{version_id}' failed verification: {ver_check.get('error')}"
+            )
+        if not ver_check.get("training_eligible"):
+            raise ValueError(
+                f"Dataset version '{version_id}' is ineligible for training due to post-publication "
+                f"consent withdrawal or deletion for subjects: "
+                f"{ver_check.get('withdrawn_or_deleted_subjects', [])}. Publish a new version."
             )
         ver_manifest = vm.get_version(dataset_id, version_id)
         raw_by_id = {
@@ -220,6 +232,23 @@ def train_landmark_model(
         split_version_id = ver_manifest["split_version_id"]
     else:
         records = store.load_feature_records(dataset_id)
+        sources = {str(r.get("data_source", "human")) for r in records}
+        data_source = "synthetic" if sources == {"synthetic"} else "human_consented"
+        if data_source != "synthetic":
+            for rec in records:
+                subj = str(rec.get("subject_id") or "")
+                purpose = str(rec.get("consent_purpose") or "landmark_training")
+                if store.tombstones.is_subject_quarantined(
+                    subj, dataset_id=dataset_id, consent_ledger=store.consent
+                ):
+                    raise ValueError(
+                        f"Subject '{subj}' has an active deletion tombstone; clean/re-publish before training."
+                    )
+                st = store.consent.get_subject_status(subj, dataset_id=dataset_id)
+                if st.get("global_withdrawn") or purpose in st.get("withdrawn_purposes", []):
+                    raise ValueError(
+                        f"Subject '{subj}' withdrew consent for '{purpose}'; training is blocked."
+                    )
         splits = split_feature_records(
             records,
             seed=seed,
@@ -231,8 +260,6 @@ def train_landmark_model(
             ).encode("utf-8")
         ).hexdigest()[:10]
         dataset_version_ref = f"{dataset_id}:unversioned:{len(records)}:{raw_digest}"
-        sources = {str(r.get("data_source", "human")) for r in records}
-        data_source = "synthetic" if sources == {"synthetic"} else "human_consented"
         split_version_id = splits["validation"]["split_version_id"]
 
     x_train = np.asarray([r["feature_vector"] for r in splits["train"]], dtype=np.float32)

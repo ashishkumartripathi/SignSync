@@ -3,14 +3,18 @@
   "human_evaluation_conducted": false,
   "disclaimer": "Synthetic benchmark over geometrically perturbed 21-point poses. Must NOT be cited as real-world human recognition accuracy.",
   "dataset_id": "synthetic_12class_v1",
-  "dataset_version_id": "dv_20261205_142844_ab3ba3e4e7",
+  "dataset_version_id": "dv_20261205_144442_a776a7f5a6",
   "split_version_id": "spl_fb6ab7df63f8",
-  "manifest_sha256": "acc500a27e4d8394faf1c0471b095843872c4fa59f601b665a0f2c2fcbef7ee9",
+  "manifest_sha256": "9db2bbc1c5ca38f4bdf060b6e15f6e971ca557ff4be346586915a795143c995b",
   "verification": {
     "verified": true,
+    "training_eligible": true,
+    "eligibility_reason": null,
+    "withdrawn_or_deleted_subjects": [],
     "dataset_id": "synthetic_12class_v1",
-    "dataset_version_id": "dv_20261205_142844_ab3ba3e4e7",
-    "manifest_sha256": "acc500a27e4d8394faf1c0471b095843872c4fa59f601b665a0f2c2fcbef7ee9",
+    "dataset_version_id": "dv_20261205_144442_a776a7f5a6",
+    "content_sha256": "7f9732e40f579e936582641cce783cf0eca3f3a49808d0f3a00b97a9bc4620e1",
+    "manifest_sha256": "9db2bbc1c5ca38f4bdf060b6e15f6e971ca557ff4be346586915a795143c995b",
     "split_version_id": "spl_fb6ab7df63f8",
     "sample_count": 144,
     "error": null
@@ -88,15 +92,32 @@
       "thumbs_down": 12,
       "thumbs_up": 12
     },
+    "participants_per_class": {
+      "call_me": 6,
+      "closed_fist": 6,
+      "four_fingers": 6,
+      "i_love_you": 6,
+      "l_sign": 6,
+      "ok_sign": 6,
+      "open_palm": 6,
+      "peace_sign": 6,
+      "pointing_index": 6,
+      "three_fingers": 6,
+      "thumbs_down": 6,
+      "thumbs_up": 6
+    },
+    "underrepresented_classes": [],
     "imbalance_ratio": 1.0,
     "imbalanced_warning": false
   },
   "landmark_ml_run": {
-    "model_id": "signary-landmark-ml-synthetic_12class_v1-20261205-142845-60be97",
+    "model_id": "signary-landmark-ml-synthetic_12class_v1-20261205-144443-c9b4e9",
     "validated": true,
     "auto_promoted": false,
     "metrics": {
       "test_samples": 24,
+      "in_vocab_samples": 24,
+      "unknown_truth_samples": 0,
       "accuracy": 1.0,
       "gated_accuracy": 1.0,
       "coverage": 1.0,
@@ -108,6 +129,9 @@
       "false_acceptance_analysis": {
         "in_vocab_false_acceptance_count": 0,
         "in_vocab_false_acceptance_rate": 0.0,
+        "unknown_truth_count": 0,
+        "unknown_truth_false_acceptance_count": 0,
+        "unknown_truth_false_acceptance_rate": null,
         "ood_sample_count": 30,
         "ood_false_acceptance_count": 0,
         "ood_false_acceptance_rate": 0.0
@@ -127,6 +151,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -136,6 +162,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -145,6 +173,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -154,6 +184,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -163,6 +195,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -172,6 +206,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -181,6 +217,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -190,6 +228,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -199,6 +239,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -208,6 +250,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -217,6 +261,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -226,6 +272,8 @@
           "recall": 1.0,
           "f1": 1.0,
           "support": 2,
+          "precision_defined": true,
+          "recall_defined": true,
           "answered": 2,
           "rejected": 0,
           "false_rejection_rate": 0.0
@@ -234,6 +282,10 @@
       "confidence_calibration": {
         "empirically_calibrated": false,
         "probability_source": "uncalibrated_ensemble_vote_fraction",
+        "sample_count": 24,
+        "min_recommended_samples": 100,
+        "sample_size_sufficient": false,
+        "assessment_status": "uncalibrated_score",
         "note": "Raw uncalibrated model confidence scores; do not interpret as calibrated probabilities.",
         "expected_calibration_error": 0.2085,
         "max_calibration_error": 0.42,
@@ -282,9 +334,9 @@
           }
         ]
       },
-      "mean_latency_ms": 3.842,
-      "median_latency_ms": 3.731,
-      "p95_latency_ms": 4.33,
+      "mean_latency_ms": 5.955,
+      "median_latency_ms": 6.005,
+      "p95_latency_ms": 7.009,
       "confusion_matrix": {
         "labels": [
           "call_me",
@@ -797,6 +849,21 @@
           "thumbs_down": 12,
           "thumbs_up": 12
         },
+        "participants_per_class": {
+          "call_me": 6,
+          "closed_fist": 6,
+          "four_fingers": 6,
+          "i_love_you": 6,
+          "l_sign": 6,
+          "ok_sign": 6,
+          "open_palm": 6,
+          "peace_sign": 6,
+          "pointing_index": 6,
+          "three_fingers": 6,
+          "thumbs_down": 6,
+          "thumbs_up": 6
+        },
+        "underrepresented_classes": [],
         "imbalance_ratio": 1.0,
         "imbalanced_warning": false
       },
@@ -815,7 +882,7 @@
       "feature_dim": 79,
       "min_test_f1_gate": 0.6,
       "seed": 42,
-      "dataset_version_id": "dv_20261205_142844_ab3ba3e4e7",
+      "dataset_version_id": "dv_20261205_144442_a776a7f5a6",
       "split_version_id": "spl_fb6ab7df63f8",
       "data_source": "synthetic",
       "human_evaluation_conducted": false,
@@ -826,15 +893,15 @@
         "pillow": "11.3.0",
         "pydantic": "2.12.4"
       },
-      "git_revision": "c1663107ec708354e3fa659ec502e3c0f6f81e99",
-      "trained_at": "2026-12-05T14:28:45.952266+00:00",
-      "artifact_sha256": "a62ad828d7f49089f977f52a8c10e069ca1d33806d1d2f2052a7e34a3a5a362d"
+      "git_revision": "dc963be8002de62c87fec0252b7a753e5785f13b",
+      "trained_at": "2026-12-05T14:44:44.062542+00:00",
+      "artifact_sha256": "ec6a766a2d82dfe8b9dfbbea8b9c9863aae733725f976f8aa9dd45a2e64eaa35"
     }
   },
   "landmark_core_test_split": {
     "evaluationType": "synthetic_benchmark",
     "humanEvaluationConducted": false,
-    "generatedAt": "2026-12-05T14:28:45.967010+00:00",
+    "generatedAt": "2026-12-05T14:44:44.087634+00:00",
     "sampleCount": 24,
     "inVocabCount": 24,
     "oovNegativeCount": 0,
@@ -855,6 +922,10 @@
     },
     "confidenceCalibration": {
       "empiricallyCalibrated": false,
+      "sampleCount": 24,
+      "minRecommendedSamples": 100,
+      "sampleSizeSufficient": false,
+      "assessmentStatus": "insufficient_sample_size",
       "note": "Model scores checked against empirical hit rate; geometric/uncalibrated scores are not true posterior probabilities.",
       "expectedCalibrationError": 0.025,
       "maxCalibrationError": 0.2199,
@@ -892,10 +963,10 @@
     "latencyMs": {
       "detectP50": 0.0,
       "detectP95": 0.0,
-      "classifyP50": 0.216,
-      "classifyP95": 0.25,
-      "totalP50": 0.216,
-      "totalP95": 0.25
+      "classifyP50": 0.339,
+      "classifyP95": 0.882,
+      "totalP50": 0.339,
+      "totalP95": 0.882
     },
     "breakdowns": {
       "handedness": {

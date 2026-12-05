@@ -32,8 +32,21 @@ import argparse
 import hashlib
 import json
 import random
+import re
 from collections import defaultdict
 from pathlib import Path
+
+_SAFE_PARTICIPANT_RE = re.compile(r"\A[a-zA-Z0-9_-]{1,64}\Z")
+_WINDOWS_RESERVED_NAMES = frozenset(
+    {
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        *(f"COM{i}" for i in range(1, 10)),
+        *(f"LPT{i}" for i in range(1, 10)),
+    }
+)
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
@@ -179,6 +192,23 @@ class SplitValidationError(ValueError):
         self.message = message
 
 
+def _validate_participant_id(raw_id: object) -> str:
+    if raw_id is None:
+        raise SplitValidationError(
+            "missing_participant_id", "Record missing required subject_id for splitting."
+        )
+    if (
+        not isinstance(raw_id, str)
+        or not _SAFE_PARTICIPANT_RE.fullmatch(raw_id)
+        or raw_id.upper() in _WINDOWS_RESERVED_NAMES
+    ):
+        raise SplitValidationError(
+            "invalid_participant_id",
+            f"Participant subject_id {raw_id!r} must match ASCII [a-zA-Z0-9_-] (1..64 chars).",
+        )
+    return raw_id
+
+
 def _feature_collision_check(
     split_buckets: dict[str, list[dict]],
     *,
@@ -233,14 +263,12 @@ def validate_split_integrity(
         if not splits.get(key):
             raise SplitValidationError("empty_split", f"Split '{key}' contains 0 samples.")
 
-    subj_sets = {
-        k: {str(r.get("subject_id", "")).strip() for r in splits[k]}
-        for k in ("train", "val", "test")
-    }
-    if any("" in s for s in subj_sets.values()):
-        raise SplitValidationError(
-            "missing_participant_id", "Every record in a split must have a non-empty subject_id."
-        )
+    subj_sets: dict[str, set[str]] = {}
+    for k in ("train", "val", "test"):
+        subjs: set[str] = set()
+        for r in splits[k]:
+            subjs.add(_validate_participant_id(r.get("subject_id")))
+        subj_sets[k] = subjs
 
     for s1, s2 in (("train", "val"), ("train", "test"), ("val", "test")):
         overlap = subj_sets[s1] & subj_sets[s2]
@@ -297,6 +325,13 @@ def validate_split_integrity(
     max_c = max(counts.values())
     imbalance_ratio = round(max_c / max(1, min_c), 3)
 
+    participants_per_class: dict[str, set[str]] = defaultdict(set)
+    for r in all_records:
+        participants_per_class[str(r["label"])].add(str(r["subject_id"]))
+    underrepresented_classes = sorted(
+        cls for cls, pset in participants_per_class.items() if len(pset) < 3
+    )
+
     assignment_pairs = []
     for sname in ("train", "val", "test"):
         for r in splits[sname]:
@@ -322,6 +357,10 @@ def validate_split_integrity(
             "missing_test": missing_test,
         },
         "class_distribution": counts,
+        "participants_per_class": {
+            cls: len(pset) for cls, pset in sorted(participants_per_class.items())
+        },
+        "underrepresented_classes": underrepresented_classes,
         "imbalance_ratio": imbalance_ratio,
         "imbalanced_warning": imbalance_ratio > imbalance_ratio_warn,
     }
@@ -351,11 +390,7 @@ def split_participant_independent(
 
     by_subject: dict[str, list[dict]] = defaultdict(list)
     for rec in records:
-        sid = str(rec.get("subject_id") or "").strip()
-        if not sid:
-            raise SplitValidationError(
-                "missing_participant_id", "Record missing required subject_id for splitting."
-            )
+        sid = _validate_participant_id(rec.get("subject_id"))
         by_subject[sid].append(rec)
 
     subjects = sorted(by_subject.keys())

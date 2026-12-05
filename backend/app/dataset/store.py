@@ -406,10 +406,17 @@ class DatasetStore:
                 raise DatasetError("sample_not_found", f"Sample '{safe_sample}' not found in '{safe_ds}'.", 404)
 
             images_deleted = 0
+            removed_ids = {str(r.get("sample_id")) for r in removed if r.get("sample_id")}
             for rec in removed:
                 if self._remove_image_if_safe(ds_dir, rec.get("image_path")):
                     images_deleted += 1
             self._rewrite_manifest_atomic(manifest_path, kept)
+
+        from .annotations import AnnotationLedger
+
+        AnnotationLedger(self.settings.data_dir).delete_sample_annotations(
+            safe_ds, removed_ids
+        )
 
         return {
             "dataset_id": safe_ds,
@@ -434,6 +441,7 @@ class DatasetStore:
         total_images = 0
         updated_datasets: list[str] = []
 
+        removed_by_ds: dict[str, set[str]] = {}
         with interprocess_file_lock(self.raw_lock_path):
             targets = [explicit_ds] if explicit_ds is not None else self._safe_dataset_ids()
             for ds_id in targets:
@@ -446,12 +454,22 @@ class DatasetStore:
                 removed = [r for r in records if r.get("subject_id") == safe_subject]
                 if not removed:
                     continue
+                removed_by_ds[ds_id] = {
+                    str(r.get("sample_id")) for r in removed if r.get("sample_id")
+                }
                 for rec in removed:
                     if self._remove_image_if_safe(ds_dir, rec.get("image_path")):
                         total_images += 1
                 self._rewrite_manifest_atomic(manifest_path, kept)
                 total_samples += len(removed)
                 updated_datasets.append(ds_id)
+
+        if removed_by_ds:
+            from .annotations import AnnotationLedger
+
+            ann = AnnotationLedger(self.settings.data_dir)
+            for ds_id, sample_ids in removed_by_ds.items():
+                ann.delete_sample_annotations(ds_id, sample_ids)
 
         if total_samples > 0:
             self.tombstones.record_deletion(
