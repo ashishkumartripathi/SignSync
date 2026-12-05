@@ -1,0 +1,27 @@
+/* Self-hosted so the page needs no third-party request and the CSP stays 'self'.
+   Latin subsets only — the interface has no CJK or Cyrillic copy.
+   Manrope (OFL), Inter (OFL), JetBrains Mono (OFL). */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/inter.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url('./fonts/manrope.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('./fonts/jetbrains.woff2') format('woff2');
+}

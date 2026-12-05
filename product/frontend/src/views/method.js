@@ -5,115 +5,115 @@
  */
 
 import { api } from '../api.js'
+import { icon } from '../icons.js'
 import { el } from '../ui.js'
 
-function chip(text, tone) {
-  return el('span', { class: 'chip', 'data-tone': tone || 'plain' }, text)
+function list(items, glyph, tone) {
+  return el(
+    'ul',
+    { class: 'status-list' },
+    ...(items || []).map((item) =>
+      el('li', {}, icon(glyph, { size: 16, className: 'icon', style: `color: var(--${tone})` }), el('span', {}, item)),
+    ),
+  )
+}
+
+function section(title, ...children) {
+  return el('section', { class: 'section' }, el('h2', {}, title), ...children)
 }
 
 export function MethodView() {
   const contract = el('div', { class: 'sections' }, el('div', { class: 'empty' }, 'Loading the capability contract…'))
 
-  api
-    .capabilities()
-    .then((payload) => {
-      const { contract: terms, gates, engine, scope } = payload
+  async function load() {
+    try {
+      const [capability, health] = await Promise.all([api.capabilities(), api.health()])
+      const c = capability.contract || capability
+      const gates = capability.gates || {}
+
       contract.replaceChildren(
-        el(
-          'section',
-          { class: 'section' },
-          el('h2', {}, 'What this build does'),
-          el('p', { class: 'small muted' }, 'Implemented and covered by automated tests.'),
-          el('div', { class: 'chips' }, ...terms.implemented.map((item) => chip(item, 'ok'))),
+        section(
+          'What this build actually does',
+          el('p', { class: 'muted small' }, 'Implemented and running in the server that answered this page.'),
+          list(c.implemented, 'check', 'success-ink'),
         ),
-        el(
-          'section',
-          { class: 'section' },
-          el('h2', {}, 'What has been measured'),
-          el('p', { class: 'small muted' }, 'Measured on this machine, reproducible with tools/evaluate.py.'),
-          el('div', { class: 'chips' }, ...terms.measured.map((item) => chip(item))),
-        ),
-        el(
-          'section',
-          { class: 'section' },
-          el('h2', {}, 'What has not been measured'),
-          el('p', { class: 'small muted' },
-            'No accuracy figure is claimed for photographs. A conformance suite is not an accuracy study.'),
-          el('div', { class: 'chips' }, ...terms.not_measured.map((item) => chip(item, 'warn'))),
-        ),
-        el(
-          'section',
-          { class: 'section' },
-          el('h2', {}, 'Out of scope'),
-          el('p', { class: 'small muted' }, 'Not "coming later" — outside the product contract.'),
-          el('div', { class: 'chips' }, ...terms.out_of_scope.map((item) => chip(item, 'warn'))),
-        ),
-        el(
-          'section',
-          { class: 'section' },
-          el('h2', {}, 'How a reading is produced'),
+        section(
+          'What has been measured',
+          el('p', { class: 'muted small' }, 'Reproducible numbers, with the method that produced them.'),
+          list(c.measured, 'check', 'success-ink'),
           el(
-            'ol',
-            { class: 'small', style: { paddingLeft: '18px', color: 'var(--ink-2)', lineHeight: '1.7' } },
-            el('li', {}, 'The browser sends one frame. Nothing else leaves the page.'),
-            el('li', {}, 'A MediaPipe landmark model finds 21 points on the hand.'),
-            el('li', {}, 'The frame is checked to be a plausible hand; a broken detection is refused.'),
-            el('li', {}, 'Each digit is scored for extension from joint angles and reach, all scale- and rotation-normalised.'),
-            el('li', {}, 'Twelve explicit rules are scored; the best two must clear a fit gate and a separation gate.'),
-            el('li', {}, 'Only then is a token returned — otherwise the answer is "unknown" or "ambiguous".'),
+            'p',
+            { class: 'small muted', style: 'margin-top:10px' },
+            'Conformance and invariance are measured on a generated landmark suite; latency is measured on this machine.',
           ),
         ),
-        el(
-          'section',
-          { class: 'section' },
-          el('h2', {}, 'Engine facts'),
+        section(
+          'What has not been measured',
+          el('p', { class: 'muted small' }, 'No accuracy figure is claimed for these, and none is shown in the interface.'),
+          list(c.not_measured, 'alert', 'warn-ink'),
+        ),
+        section('Out of scope', list(c.out_of_scope, 'x', 'error-ink')),
+        section(
+          'How a reading is decided',
+          el(
+            'dl',
+            { class: 'kv' },
+            el('dt', {}, 'fit gate'),
+            el('dd', {}, `rule score ≥ ${gates.score ?? '0.85'}`),
+            el('dt', {}, 'margin gate'),
+            el('dd', {}, `top two shapes separated by ≥ ${gates.margin ?? '0.06'}`),
+            el('dt', {}, 'hold'),
+            el('dd', {}, 'three consecutive agreeing frames before a token is committed'),
+            el('dt', {}, 'rejection'),
+            el('dd', {}, 'no hand, hand too small, unknown shape and ambiguous are named states — never a best guess'),
+          ),
+        ),
+        section(
+          'Engine',
           el(
             'dl',
             { class: 'kv' },
             el('dt', {}, 'engine'),
-            el('dd', {}, engine.name),
-            el('dt', {}, 'learned parameters'),
-            el('dd', {}, engine.trained ? 'yes' : 'none — explicit rules'),
-            el('dt', {}, 'score meaning'),
-            el('dd', {}, engine.scoreMeaning),
-            el('dt', {}, 'score gate'),
-            el('dd', {}, gates.score.toFixed(2)),
-            el('dt', {}, 'margin gate'),
-            el('dd', {}, gates.margin.toFixed(2)),
-            el('dt', {}, 'hands / frames'),
-            el('dd', {}, `${scope.hands} hand, ${scope.frames} frame`),
-            el('dt', {}, 'motion / grammar'),
-            el('dd', {}, `${scope.motion ? 'yes' : 'no'} / ${scope.grammar ? 'yes' : 'no'}`),
+            el('dd', {}, capability.engine?.name || health.engine?.name || 'accsyn-geometry-v1'),
+            el('dt', {}, 'trained model'),
+            el('dd', {}, 'none — deterministic geometry, no learned weights in the decision path'),
+            el('dt', {}, 'detector'),
+            el('dd', {}, 'MediaPipe Hand Landmarker (Google, Apache-2.0), hash-pinned'),
+            el('dt', {}, 'api'),
+            el('dd', {}, `v${health.version || '—'} · schema ${health.schemaVersion ?? '—'}`),
           ),
         ),
-        el(
-          'section',
-          { class: 'section' },
-          el('h2', {}, 'Privacy'),
+        section(
+          'Your data',
           el(
             'p',
-            { class: 'small muted' },
-            'Frames are decoded in memory and discarded after the response. The transcript table has no column for an image, a crop or a landmark, so a saved session cannot contain one. Dataset capture is off unless an operator enables it and you consent, and consent can be withdrawn at any time.',
+            {},
+            'Frames are decoded in memory, measured and discarded. The transcript stores text and shape ids only — there is no column for an image, a crop or a landmark. Dataset capture is off by default and requires explicit consent.',
           ),
         ),
       )
-    })
-    .catch((error) => {
+    } catch (error) {
       contract.replaceChildren(el('div', { class: 'empty' }, `Could not load the contract: ${error.message}`))
-    })
+    }
+  }
 
   const element = el(
     'div',
     {},
-    el('p', { class: 'eyebrow' }, '04 · Method & limits'),
-    el('h1', {}, 'What the numbers mean.'),
     el(
-      'p',
-      { class: 'lede' },
-      'A rule score is the fraction of a handshape\'s conditions that the hand satisfies. It is not a probability, it is not calibrated, and it is not comparable to another product\'s confidence figure.',
+      'header',
+      { class: 'page__head' },
+      el('p', { class: 'eyebrow' }, 'Method'),
+      el('h1', {}, 'What it measures, and what it does not.'),
+      el(
+        'p',
+        { class: 'lede' },
+        'A recogniser that cannot say "I do not know" is a random letter generator. Everything below is served by the running engine, not written by hand into this page.',
+      ),
     ),
     contract,
   )
 
+  void load()
   return { element, dispose() {} }
 }

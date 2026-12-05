@@ -3,54 +3,54 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Accio SignSync</title>
+    <title>SignSync — read a hand into text</title>
     <meta
       name="description"
-      content="Read twelve static handshapes from one hand into text. A measurement tool, not a translator."
+      content="SignSync reads twelve static handshapes from one hand into text, and says plainly when it cannot."
     />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#F5F7FA" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23356AE6'/%3E%3Cpath d='M10 21V12a1.6 1.6 0 0 1 3.2 0v5m0-6.4a1.6 1.6 0 0 1 3.2 0V18m0-5.4a1.6 1.6 0 0 1 3.2 0V21a5 5 0 0 1-5 5h-.8a4 4 0 0 1-2.9-1.2L9 22' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <!--LIKE-->
     <style>
-      /* Keeps the first paint from flashing white before the bundle lands. */
-      html { background: #0a0c10; color: #e9eef4; }
-      body { margin: 0; }
+      /* Prevents a white-then-blue flash before the bundle lands. */
+      html { background: #f5f7fa; }
     </style>
   </head>
   <body>
-    <div class="app">
-      <header class="topbar">
-        <a class="brand" href="#/read">
-          <span class="brand__mark" aria-hidden="true">◧</span>
-          <span>
-            SignSync
-            <small>Accio build</small>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="appbar">
+      <div class="appbar__inner">
+        <a class="brand" href="#/read" aria-label="SignSync home">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12m0-5.5v-1a1.5 1.5 0 0 1 3 0V12m0-4.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-3.6-1.5L4 15.6a1.7 1.7 0 0 1 2.5-2.3L8 15" />
+            </svg>
           </span>
+          <span class="brand__name">SignSync<span class="brand__dot">.</span></span>
         </a>
-        <nav class="tabs" id="tabs" aria-label="Sections"></nav>
-        <div class="conn" id="conn" data-state="unknown">
-          <span class="conn__dot" aria-hidden="true"></span>
-          <span>connecting</span>
+
+        <nav class="nav" id="tabs" aria-label="Primary"></nav>
+
+        <div class="appbar__status" id="conn" data-state="warn">
+          <span class="dot" data-tone="warn" aria-hidden="true"></span>
+          <span>Checking API…</span>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <main class="main" id="main" tabindex="-1">
-        <noscript>
-          <div class="empty">
-            This interface needs JavaScript. The API is still reachable at
-            <code>/api/v2/health</code>.
-          </div>
-        </noscript>
-      </main>
+    <main class="main" id="main" tabindex="-1"></main>
 
-      <footer class="footer">
-        <span>Accio SignSync · independent build · MIT</span>
-        <nav aria-label="Resources">
-          <a href="#/method">Method &amp; limits</a>
-          <a href="/api/docs">API</a>
-          <a href="/LICENSE">Licence</a>
-        </nav>
-      </footer>
-    </div>
-    <!--SCRIPT-->
-  </body>
+    <footer class="footer">
+      <div class="footer__inner">
+        <span>SignSync · twelve static handshapes · one hand at a time</span>
+        <span class="footer__sep" aria-hidden="true">/</span>
+        <span>A measurement, not a translator.</span>
+        <span class="footer__sep" aria-hidden="true">/</span>
+        <span>Images are decoded in memory and never stored.</span>
+      </div>
+    </footer>
+
+    <!--SCRIPT-->  </body>
 </html>

@@ -1,5 +1,7 @@
 /** Small DOM helpers. No framework: the app is small enough that one is a cost. */
 
+import { icon } from './icons.js'
+
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag)
   for (const [key, value] of Object.entries(props || {})) {
@@ -41,7 +43,19 @@ export function formatTime(iso) {
   })
 }
 
+/**
+ * A state pill. The label is the accessible content; the icon and tint only
+ * reinforce it, so a monochrome or colour-blind reading still works.
+ */
+export function chip(label, { tone = 'plain', iconName = null } = {}) {
+  const node = el('span', { class: 'chip', dataset: { tone } })
+  if (iconName) node.append(icon(iconName, { size: 14 }))
+  node.append(el('span', { text: label }))
+  return node
+}
+
 let toastTimer = null
+
 export function toast(message, tone = 'info') {
   let host = document.querySelector('.toast-host')
   if (!host) {
@@ -49,7 +63,11 @@ export function toast(message, tone = 'info') {
     document.body.append(host)
   }
   clear(host)
-  host.append(el('div', { class: `toast toast--${tone}` }, message))
+  const toneName = tone === 'ok' ? 'ok' : tone === 'error' ? 'error' : 'info'
+  const glyph = toneName === 'ok' ? 'check' : toneName === 'error' ? 'alert' : 'info'
+  host.append(
+    el('div', { class: 'toast', dataset: { tone: toneName } }, icon(glyph, { size: 17 }), el('span', { text: message })),
+  )
   host.dataset.visible = 'true'
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => {

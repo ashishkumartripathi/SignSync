@@ -1,0 +1,261 @@
+{
+  "base": "http://127.0.0.1:8133",
+  "capturedAt": "2026-12-05T17:52:44.564Z",
+  "scenarios": [
+    {
+      "scenario": "read-desktop",
+      "viewport": "1440x900",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "screenshot": "read-1440x900.png",
+      "stage": {
+        "w": 718,
+        "h": 449
+      },
+      "controlsVisible": true,
+      "cameraChip": "Camera idle",
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "gestures-desktop",
+      "viewport": "1440x900",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "screenshot": "gestures-1440x900.png",
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "sessions-desktop",
+      "viewport": "1440x900",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "screenshot": "sessions-1440x900.png",
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "method-desktop",
+      "viewport": "1440x900",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "screenshot": "method-1440x900.png",
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "read-laptop",
+      "viewport": "1024x768",
+      "overflow": false,
+      "scrollWidth": 1024,
+      "stage": {
+        "w": 966,
+        "h": 369
+      },
+      "controlsVisible": true,
+      "cameraChip": "Camera idle",
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "gestures-laptop",
+      "viewport": "1024x768",
+      "overflow": false,
+      "scrollWidth": 1024,
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "sessions-laptop",
+      "viewport": "1024x768",
+      "overflow": false,
+      "scrollWidth": 1024,
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "method-laptop",
+      "viewport": "1024x768",
+      "overflow": false,
+      "scrollWidth": 1024,
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "read-tablet",
+      "viewport": "768x1024",
+      "overflow": false,
+      "scrollWidth": 768,
+      "stage": {
+        "w": 730,
+        "h": 512
+      },
+      "controlsVisible": true,
+      "cameraChip": "Camera idle",
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "gestures-tablet",
+      "viewport": "768x1024",
+      "overflow": false,
+      "scrollWidth": 768,
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "sessions-tablet",
+      "viewport": "768x1024",
+      "overflow": false,
+      "scrollWidth": 768,
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "method-tablet",
+      "viewport": "768x1024",
+      "overflow": false,
+      "scrollWidth": 768,
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "read-mobile",
+      "viewport": "390x844",
+      "overflow": false,
+      "scrollWidth": 390,
+      "screenshot": "read-390x844.png",
+      "stage": {
+        "w": 360,
+        "h": 270
+      },
+      "controlsVisible": true,
+      "cameraChip": "Camera idle",
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "gestures-mobile",
+      "viewport": "390x844",
+      "overflow": false,
+      "scrollWidth": 390,
+      "screenshot": "gestures-390x844.png",
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "sessions-mobile",
+      "viewport": "390x844",
+      "overflow": false,
+      "scrollWidth": 390,
+      "screenshot": "sessions-390x844.png",
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "method-mobile",
+      "viewport": "390x844",
+      "overflow": false,
+      "scrollWidth": 390,
+      "screenshot": "method-390x844.png",
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "read-mobile-wide",
+      "viewport": "430x932",
+      "overflow": false,
+      "scrollWidth": 430,
+      "stage": {
+        "w": 400,
+        "h": 300
+      },
+      "controlsVisible": true,
+      "cameraChip": "Camera idle",
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "gestures-mobile-wide",
+      "viewport": "430x932",
+      "overflow": false,
+      "scrollWidth": 430,
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "sessions-mobile-wide",
+      "viewport": "430x932",
+      "overflow": false,
+      "scrollWidth": 430,
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "method-mobile-wide",
+      "viewport": "430x932",
+      "overflow": false,
+      "scrollWidth": 430,
+      "consoleErrors": 0
+    },
+    {
+      "scenario": "camera-idle",
+      "badge": "Camera idle",
+      "emptyTitle": "Camera is off",
+      "emptyVisible": true,
+      "startEnabled": true,
+      "pauseDisabled": true,
+      "stopDisabled": true
+    },
+    {
+      "scenario": "camera-synthetic",
+      "liveBadge": "Camera active",
+      "videoSize": {
+        "w": 1280,
+        "h": 720
+      },
+      "recognizePosts": 6,
+      "pausedBadge": "Camera paused",
+      "pauseLabel": "Resume",
+      "stoppedBadge": "Camera idle",
+      "consoleErrors": 0,
+      "note": "synthetic video source, not a physical webcam"
+    },
+    {
+      "scenario": "camera-unavailable",
+      "badge": "No camera found",
+      "emptyTitle": "No camera is available",
+      "note": "device absence simulated at navigator.mediaDevices"
+    },
+    {
+      "scenario": "camera-denied",
+      "badge": "Permission required",
+      "emptyTitle": "Camera permission is blocked",
+      "note": "NotAllowedError injected at navigator.mediaDevices; headless Chrome will not refuse on its own"
+    },
+    {
+      "scenario": "keyboard",
+      "tabbed": [
+        {
+          "tag": "button",
+          "label": "Start camera",
+          "outline": "solid 2px rgb(53, 106, 230)"
+        },
+        {
+          "tag": "input",
+          "label": "",
+          "outline": "solid 2px rgb(53, 106, 230)"
+        },
+        {
+          "tag": "textarea",
+          "label": "Transcript",
+          "outline": "solid 2px rgb(53, 106, 230)"
+        },
+        {
+          "tag": "button",
+          "label": "Undo word",
+          "outline": "solid 2px rgb(53, 106, 230)"
+        },
+        {
+          "tag": "button",
+          "label": "Space",
+          "outline": "solid 2px rgb(53, 106, 230)"
+        },
+        {
+          "tag": "button",
+          "label": "Clear",
+          "outline": "solid 2px rgb(53, 106, 230)"
+        },
+        {
+          "tag": "button",
+          "label": "Copy",
+          "outline": "solid 2px rgb(53, 106, 230)"
+        }
+      ]
+    }
+  ],
+  "consoleErrors": [],
+  "failedRequests": []
+}

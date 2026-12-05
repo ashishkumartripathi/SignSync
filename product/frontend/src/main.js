@@ -1,7 +1,7 @@
 /**
  * Application shell: hash routing, shared store, connection state.
  *
- * The store is intentionally tiny — a transcript string and a session id. All
+ * The store is deliberately tiny — a transcript string and a session id. All
  * durable state lives behind the API.
  */
 
@@ -14,10 +14,10 @@ import { SessionsView } from './views/sessions.js'
 import { ShapesView } from './views/shapes.js'
 
 const ROUTES = [
-  { path: '#/read', label: 'Read', view: ReadView },
-  { path: '#/shapes', label: 'Shapes', view: ShapesView },
-  { path: '#/sessions', label: 'Sessions', view: SessionsView },
-  { path: '#/method', label: 'Method', view: MethodView },
+  { path: '#/read', label: 'Read', title: 'Read', view: ReadView },
+  { path: '#/shapes', label: 'Gestures', title: 'Gesture reference', view: ShapesView },
+  { path: '#/sessions', label: 'Sessions', title: 'Sessions', view: SessionsView },
+  { path: '#/method', label: 'Method', title: 'Method and limits', view: MethodView },
 ]
 
 const store = {
@@ -39,6 +39,7 @@ window.setInterval(() => {
 const main = document.querySelector('#main')
 const tabs = document.querySelector('#tabs')
 const conn = document.querySelector('#conn')
+const connDot = conn.querySelector('.dot')
 const connLabel = conn.querySelector('span:last-child')
 
 let current = null
@@ -58,8 +59,7 @@ function routeFor(hash) {
 function render() {
   const route = routeFor(window.location.hash || '#/read')
   for (const link of tabs.querySelectorAll('a')) {
-    const active = link.getAttribute('href') === route.path
-    if (active) link.setAttribute('aria-current', 'page')
+    if (link.getAttribute('href') === route.path) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
   }
 
@@ -68,11 +68,11 @@ function render() {
   current = view
   main.replaceChildren(view.element)
   main.focus({ preventScroll: true })
-  document.title = `Accio SignSync — ${route.label}`
+  document.title = `SignSync — ${route.title}`
 }
 
 for (const route of ROUTES) {
-  tabs.append(el('a', { class: 'tab', href: route.path }, route.label))
+  tabs.append(el('a', { class: 'nav__link', href: route.path }, route.label))
 }
 
 window.addEventListener('hashchange', render)
@@ -81,10 +81,12 @@ async function pollHealth() {
   try {
     const health = await api.health()
     const ready = health.status === 'ok'
-    conn.dataset.state = ready ? 'ok' : 'down'
-    connLabel.textContent = ready ? `API ${health.version}` : 'engine unavailable'
+    conn.dataset.state = ready ? 'ok' : 'warn'
+    connDot.dataset.tone = ready ? 'ok' : 'warn'
+    connLabel.textContent = ready ? `API ready · v${health.version}` : 'Engine unavailable'
   } catch {
     conn.dataset.state = 'down'
+    connDot.dataset.tone = 'error'
     connLabel.textContent = 'API offline'
   }
 }

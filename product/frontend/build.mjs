@@ -29,7 +29,9 @@ const options = {
   outdir: path.join(dist, 'assets'),
   entryNames: dev ? '[name]' : '[name].[hash]',
   assetNames: '[name].[hash]',
-  loader: { '.css': 'css' },
+  // .woff2 is emitted as a hashed asset and referenced from the bundled CSS, so
+  // the fonts are cache-busted with the stylesheet that uses them.
+  loader: { '.css': 'css', '.woff2': 'file' },
   legalComments: 'none',
   logLevel: 'info',
   metafile: true,
