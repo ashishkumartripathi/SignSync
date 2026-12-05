@@ -1,99 +1,133 @@
 # Signary
 
-Static hand-gesture recognition with transparent confidence and explicit uncertainty rejection.
+Static handshape recognition with transparent confidence and explicit rejection.
 
-Signary runs MediaPipe 21-landmark detection locally over webcam frames or uploaded images, classifies supported static hand poses, and composes confirmed gestures into editable text.
+> **Repository:** [SignSync](https://github.com/ashishkumartripathi/SignSync) · **Agent owner:** Accio · **Product name:** Signary is a working codename; final public branding is not approved.
 
-> **Baseline & Model Status (2026-12-05)**:
-> - **Active default (`signary-landmark-core-v1`)**: Deterministic anatomical geometry rules over 21 MediaPipe landmarks covering **12 static communication gestures** (`HELLO`, `STOP`, `YES`, `NO`, `OK`, `PEACE`, `ATTENTION`, `THREE`, `FOUR`, `I LOVE YOU`, `CALL`, `SPACE`). It is **not** a trained ML classifier and has not been calibrated on a human corpus.
-> - **Inherited ASL CNN (`signary-cnn-v1`, 29 semantic classes)**: **FAILED EVALUATION (`3.85%` top-1 / chance-level on 26 external images)** across 18 preprocessing variants (`docs/eval_smoke/report.json`). Marked `usable: false` (`status: "failed_evaluation"`) and blocked from promotion in `backend/models/registry.json`.
+Signary runs MediaPipe 21-landmark detection locally over webcam frames or uploaded images, classifies a closed set of static handshapes, and composes confirmed gestures into editable text. It says when it is unsure and refuses to guess rather than naming a gesture at random.
 
----
-
-## Key Capabilities & Scope
-
-- **Single unified CV pipeline** (`FastAPI` on port `8000`) serving both throttled camera frames (`/api/v1/predict/frame`) and uploaded images (`/api/v1/predict/image`).
-- **Five distinct recognition states**: `no_hand`, `rest`, `unknown`, `uncertain`, `recognized` (only `recognized` inserts text after temporal confirmation).
-- **Local-first privacy**: Live prediction endpoints process frames in memory and discard them immediately. Optional dataset collection (`/api/v1/dataset/*`) is **disabled by default** (`SIGNARY_ENABLE_DATA_CAPTURE=false`) and gated behind an operator boundary + explicit consent.
-- **Out of scope**: Full sign-language translation, continuous motion grammar, facial non-manual markers, two-handed signs, or certified assistive/medical use.
+> **Status: pre-release.**
+> - **Active engine (`signary-landmark-core-v1`)**: deterministic anatomical geometry over 21 MediaPipe landmarks, **12 static handshape classes**. It is **not** a trained ML model and **not** calibrated on a human corpus.
+> - **Inherited ASL CNN (`signary-cnn-v1`)**: **FAILED EVALUATION — 3.85% top-1 (1/26, chance level)** across an 18-variant preprocessing sweep. Marked `usable: false` and blocked from promotion.
+> - **No human evaluation exists**: zero participants, zero consented samples.
 
 ---
 
-## Quick Start
+## What it is
+
+- **A closed, documented vocabulary of 12 static handshapes**: `open_palm`, `closed_fist`, `thumbs_up`, `thumbs_down`, `ok_sign`, `peace_sign`, `pointing_index`, `three_fingers`, `four_fingers`, `i_love_you`, `call_me`, `l_sign`. Each carries a display word (`HELLO`, `STOP`, `YES`, `NO`, `OK`, `PEACE`, `ATTENTION`, `THREE`, `FOUR`, `I LOVE YOU`, `CALL`, space). Those words are **labels on handshapes**, not sign-language vocabulary: an open palm is a handshape, not the sign for "hello".
+- **One pipeline** for camera frames and uploads: MediaPipe detection → landmark normalisation → geometric scoring → rejection policy.
+- **Five distinguishable states**: `no_hand`, `rest`, `unknown`, `uncertain`, `recognized`. Only `recognized` inserts text, and only after temporal confirmation.
+- **Local-first**: no account, no cloud inference, no paid AI API, no stored camera frames.
+
+## What it is not
+
+- **Not a sign-language translator.** No grammar, syntax, continuous motion, or non-manual markers.
+- **Not two-handed.** The detector can see two hands but the pipeline scores one. Signs that require both hands cannot be represented.
+- **Not a trained model.** `landmark_core` is a rule system over landmarks; its confidence is a heuristic score, not a calibrated probability.
+- **Not validated on people.** No human accuracy figure exists in this repository. See [HUMAN_PILOT_RESULTS.md](docs/HUMAN_PILOT_RESULTS.md).
+- **Not an assistive or medical device.**
+
+---
+
+## Quick start
 
 ```powershell
-# 1. Python virtual environment & backend dependencies
+# 1. Backend environment
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 
 # 2. Frontend build (emits backend/frontend_dist/)
 cd frontend
-npm install
+npm ci
 npm run build
 cd ..
 
-# 3. Start unified FastAPI server (port 8000)
+# 3. Start the single server (serves API + built SPA on one origin)
 .\.venv\Scripts\python.exe backend\run.py
-# Or equivalently from backend/:
-# ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/` for the landing showcase, `/app` for the Recognition Studio, `/dataset` for the Dataset & Model Registry view, and `/api/docs` for OpenAPI documentation.
+One-command alternative that creates the venv, installs, builds if needed, and starts: `.\scripts\run.ps1`.
+
+### Where things are
+
+| Surface | URL |
+|---|---|
+| Landing page | `http://127.0.0.1:8000/` |
+| Recognition Studio | `http://127.0.0.1:8000/app` |
+| Dataset Studio | `http://127.0.0.1:8000/dataset` |
+| API documentation (Swagger) | `http://127.0.0.1:8000/api/docs` |
+
+Default port is `8000`; override with `SIGNARY_PORT`. Dataset Studio is disabled unless the server runs with `SIGNARY_ENABLE_DATA_CAPTURE=true`; on loopback no token is required, remotely a bearer token is mandatory.
 
 ---
 
 ## Verification
 
 ```powershell
-# Backend (88 passed)
+# Backend
 cd backend
-..\.venv\Scripts\python.exe -m pytest -v
+..\.venv\Scripts\python.exe -m pytest -q
 
-# Frontend (tsc clean, 13 Vitest tests passed, Vite build clean)
+# Frontend
 cd ..\frontend
-npx tsc --noEmit -p tsconfig.app.json
-npx vitest run
-npm run build
+npm run typecheck    # tsc --noEmit
+npm test             # vitest run
+npm run build        # tsc -b && vite build
 ```
 
-See [`docs/TESTING_REPORT.md`](docs/TESTING_REPORT.md) for measured latencies and the explicit separation of verified vs. unverified areas (including pending Chrome DevTools & physical webcam testing).
+Fresh results, the test-to-behaviour mapping, and the list of what is **not** verified are in [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md).
 
 ---
 
-## Documentation (`docs/`)
+## Documentation
 
 | Document | Purpose |
 |---|---|
-| [`docs/BASELINE_RECONCILIATION_REPORT.md`](docs/BASELINE_RECONCILIATION_REPORT.md) | Reconciliation of `main` vs `feature/signary-initial` and contradiction fixes |
-| [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md) | ADRs for identity, FastAPI, dual-engine status, and security boundaries |
-| [`docs/BRAND.md`](docs/BRAND.md) | Canonical **Signary** identity, Warm Paper / Deep Forest palette, typography, voice |
-| [`docs/MASTER_VISION.md`](docs/MASTER_VISION.md) | Vision, target users, scope, and release criteria |
-| [`docs/ENGINEERING_AUDIT.md`](docs/ENGINEERING_AUDIT.md) | Audit of upstream `314Harsh/Sign-Language-Translator` |
-| [`docs/PRODUCT_REQUIREMENTS.md`](docs/PRODUCT_REQUIREMENTS.md) | Functional & non-functional requirements with verified status |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Runtime topology, concurrency, module layout, and inference flow |
-| [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md) | Completed phases, current blockers, and next milestones |
-| [`docs/AI_MODEL_CARD.md`](docs/AI_MODEL_CARD.md) | Model specs, 3.85% CNN failure disclosure, and deterministic `landmark_core` notes |
-| [`docs/API_DOCUMENTATION.md`](docs/API_DOCUMENTATION.md) | `/api/v1/*` request/response contracts and error codes |
-| [`docs/DATASET_DOCUMENTATION.md`](docs/DATASET_DOCUMENTATION.md) | Provenance, consent-gated local store, and group splitting |
-| [`docs/SECURITY_AND_PRIVACY.md`](docs/SECURITY_AND_PRIVACY.md) | Upload hardening, operator boundary, and privacy posture |
-| [`docs/TESTING_REPORT.md`](docs/TESTING_REPORT.md) | Fresh test counts, latency measurements, and unverified gaps |
-| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Local, dev, and production configuration (`port 8000`) |
-| [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md) | Upstream MIT attribution, libraries, model bundles, and corpus notices |
+| [REPOSITORY_IDENTITY.md](docs/REPOSITORY_IDENTITY.md) | canonical repository, agent ownership, boundaries |
+| [MIGRATION_MANIFEST_ISSUE_2.md](docs/MIGRATION_MANIFEST_ISSUE_2.md) | what was migrated from SIGN, per path, and why |
+| [SYNC_STATUS.md](docs/SYNC_STATUS.md) | synchronisation and provenance record |
+| [MASTER_VISION.md](docs/MASTER_VISION.md) | vision, scope, success measures |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | runtime topology, concurrency, module layout |
+| [ARCHITECTURE_DECISIONS.md](docs/ARCHITECTURE_DECISIONS.md) | ADRs: identity, FastAPI, dual-engine status, security |
+| [ENGINEERING_AUDIT.md](docs/ENGINEERING_AUDIT.md) | audit of upstream `314Harsh/Sign-Language-Translator` |
+| [PRODUCT_REQUIREMENTS.md](docs/PRODUCT_REQUIREMENTS.md) | requirements and their real status |
+| [AI_MODEL_CARD.md](docs/AI_MODEL_CARD.md) | engine specs, CNN failure disclosure, calibration status |
+| [API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) | `/api/v1/*` contracts and error codes |
+| [DATASET_DOCUMENTATION.md](docs/DATASET_DOCUMENTATION.md) | provenance, consent-gated store, group splitting |
+| [SECURITY_AND_PRIVACY.md](docs/SECURITY_AND_PRIVACY.md) | upload hardening, operator boundary, privacy posture |
+| [TESTING_REPORT.md](docs/TESTING_REPORT.md) | fresh results and unverified gaps |
+| [RECOGNITION_RELIABILITY_REPORT.md](docs/RECOGNITION_RELIABILITY_REPORT.md) | pipeline audit, profiling, reliability fixes |
+| [REAL_WORLD_EVALUATION_PROTOCOL.md](docs/REAL_WORLD_EVALUATION_PROTOCOL.md) | consented multi-participant evaluation procedure |
+| [MISSION_04_VOCABULARY_FEASIBILITY_MATRIX.md](docs/MISSION_04_VOCABULARY_FEASIBILITY_MATRIX.md) | the 19 target signs assessed against this architecture |
+| [MISSION_04_HUMAN_VALIDATION_REPORT.md](docs/MISSION_04_HUMAN_VALIDATION_REPORT.md) | human validation: not executed, zero participants |
+| [HUMAN_PILOT_RESULTS.md](docs/HUMAN_PILOT_RESULTS.md) | empty result schema, held open on purpose |
+| [LIVE_CAMERA_ACCEPTANCE_REPORT.md](docs/LIVE_CAMERA_ACCEPTANCE_REPORT.md) | webcam acceptance: not executed, procedure attached |
+| [RECOGNITION_ARCHITECTURE_GAP_ANALYSIS.md](docs/RECOGNITION_ARCHITECTURE_GAP_ANALYSIS.md) | why 17 of 19 signs cannot work here |
+| [BASELINE_RECONCILIATION_REPORT.md](docs/BASELINE_RECONCILIATION_REPORT.md) | how `main` and the Signary branch were reconciled |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | local, dev, and production configuration |
+| [THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) | upstream MIT attribution and third-party notices |
+| [BRAND.md](docs/BRAND.md) | identity, palette, typography, voice |
+| [IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md) | completed phases, blockers, next milestones |
 
 ---
 
-## Repository Layout
+## Repository layout
 
 ```text
-backend/    FastAPI service (port 8000), MediaPipe + landmark/CNN engines, dataset store, training, tests
-frontend/   React + TypeScript + Tailwind + Three.js landing page (/), studio (/app), dataset (/dataset)
-docs/       Reconciled technical documentation, ADRs, and eval_smoke reports
-legacy/     Original 314Harsh/Sign-Language-Translator source preserved verbatim under MIT
-scripts/    Local launch helper (scripts/run.ps1)
+backend/    FastAPI service, landmark engine, dataset store, training, tests
+frontend/   React + TypeScript + Tailwind + Three.js: landing (/), studio (/app), dataset (/dataset)
+docs/       technical documentation, ADRs, evaluation reports
+legacy/     original 314Harsh/Sign-Language-Translator source, preserved verbatim
+scripts/    local launch helper
 ```
 
 ---
 
-## Attribution & Licence
+## Attribution and licence
 
-Derived in part from `314Harsh/Sign-Language-Translator` (MIT, © 2025 314Harsh; preserved in `legacy/`). Original Signary implementation licensed under MIT — see [`LICENSE`](LICENSE) and [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md).
+Derived in part from [`314Harsh/Sign-Language-Translator`](https://github.com/314Harsh/Sign-Language-Translator) (MIT, © 2025 314Harsh), preserved verbatim in `legacy/`. The inherited CNN weights are reused unmodified but are marked unusable after evaluation. Signary's own code is MIT — see [LICENSE](LICENSE) and [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
+
+---
+
+*A static handshape recogniser, not a sign-language translator.*

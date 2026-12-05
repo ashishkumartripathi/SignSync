@@ -1,15 +1,22 @@
 # Repository identity and ownership
 
-**Canonical repository:** https://github.com/ashishkumartripathi/SignSync  
-**Repository name:** SignSync  
-**Working agent:** Accio  
-**Active integration branch:** feature/accio-integration  
-**Reconciliation branch:** accio/identity-and-provenance-reconciliation  
+**Canonical repository:** https://github.com/ashishkumartripathi/SignSync
+**Repository name:** SignSync
+**Working agent:** Accio
+**Default branch:** `feature/accio-integration`
+**Migration branch:** `feature/sign-main-integration`
 **Product codename in the current codebase:** Signary (not approved as the final public brand)
 
 ## Repository boundary
 
-This repository is the exclusive working repository for Accio. Accio must not read, write, branch from, merge, cherry-pick, or otherwise operate on ashishkumartripathi/SIGN. The SIGN repository is reserved for Antigravity. The repositories remain independent even where historical commit objects happen to have identical hashes.
+SignSync is the only repository Accio writes to. All Accio commits, branches, pull requests, and artefacts stay inside it.
+
+`ashishkumartripathi/SIGN` is a **read-only migration source**. On 2026-12-05 the owner filed SignSync issue #2, which explicitly authorises one-way migration of the Signary implementation (`SIGN main` @ `e085823`) and the Mission 04 study (`SIGN mission-04/human-validation` @ `ffd39aa`) into SignSync. That authorisation is narrow:
+
+- Read and fetch from SIGN: allowed for this migration.
+- Commit, push, branch, merge, cherry-pick, tag, or edit in SIGN: **never**. The SIGN repository remains owned and operated separately.
+
+The earlier blanket prohibition on reading SIGN is superseded by that explicit owner decision. It is not a general licence to keep pulling from SIGN: any further import needs a new owner instruction, and the migration manifest in [MIGRATION_MANIFEST_ISSUE_2.md](MIGRATION_MANIFEST_ISSUE_2.md) records exactly what was taken and why.
 
 Do not use a report, branch name, commit, test result, or implementation from SIGN as evidence of the current state of SignSync unless it has been independently reproduced and verified against a SignSync commit.
 
@@ -17,19 +24,24 @@ Do not use a report, branch name, commit, test result, or implementation from SI
 
 The current source tree and documentation use Signary as a working codename. The final public product name has not been approved. Do not silently rename the product, repository, package identifiers, environment variables, or assets. Any final rebrand must be an explicit owner decision followed by a complete reference audit.
 
-The GitHub repository remains SignSync regardless of the eventual product brand unless the owner explicitly authorizes a repository rename.
+The GitHub repository remains SignSync regardless of the eventual product brand unless the owner explicitly authorises a repository rename.
 
 ## Current product scope on this branch
 
-The SignSync README describes a local-first, static ASL fingerspelling recognizer for a closed alphabet vocabulary. It explicitly excludes full sign-language translation, grammar, motion, two-handed signs, and non-manual markers.
+The active recognition engine is `signary-landmark-core-v1`: deterministic anatomical geometry over 21 MediaPipe landmarks, covering **12 static handshape classes** (`open_palm`, `closed_fist`, `thumbs_up`, `thumbs_down`, `ok_sign`, `peace_sign`, `pointing_index`, `three_fingers`, `four_fingers`, `i_love_you`, `call_me`, `l_sign`). Each class carries a display word, but the classes are handshape aliases, not a vocabulary of signs — an open palm is not "HELLO" in any sign language, it is an open palm that the product labels `HELLO`.
 
-The backend uses the CNN/model-registry pipeline. The files backend/app/vision/landmark_classifier.py and backend/app/vision/landmark_features.py are absent on this branch. Consequently, the Mission 04 landmark_core evaluation from the other repository is not evidence for this codebase and must not be copied into SignSync's canonical model card or test report as if it had been run here.
+`backend/app/vision/landmark_classifier.py` and `backend/app/vision/landmark_features.py` are now present; the earlier note that they were absent described the pre-issue-#2 branch and no longer applies.
+
+The inherited CNN (`signary-cnn-v1`) remains in the tree, marked `usable: false` after scoring 3.85% top-1 (chance) on a 26-image external corpus. It is not the default engine and must not be promoted.
+
+Out of scope, and stated as such in the UI: full sign-language translation, grammar, continuous motion, two-handed signs, and non-manual markers. The 19-sign feasibility study imported from SIGN ([MISSION_04_VOCABULARY_FEASIBILITY_MATRIX.md](MISSION_04_VOCABULARY_FEASIBILITY_MATRIX.md)) finds that 17 of 19 target signs need temporal, two-hand, or body context that this architecture cannot represent.
+
+No human evaluation exists. Zero participants, zero consented samples, in either repository. Any accuracy figure in the documentation is either a synthetic-landmark benchmark or the CNN's failed external evaluation; neither is human validation.
 
 ## Agent operating rules
 
 1. Inspect the current SignSync branch and commit before every task.
-2. Keep all Accio commits and branches inside this repository.
-3. Never access or modify the Antigravity repository.
-4. Do not transplant external reports or code without checking their base commit, file paths, implementation identity, licence, and reproducibility.
-5. Preserve existing history. No force-push, reset, destructive rewrite, or unreviewed default-branch change.
-6. Distinguish code-verified, test-verified, measured, inferred, and proposed statements in all reports.
+2. Keep all Accio commits and branches inside this repository; never write to SIGN.
+3. Do not transplant external reports or code without recording their base commit, file paths, implementation identity, licence, and reproducibility.
+4. Preserve existing history. No force-push, reset, destructive rewrite, or unreviewed default-branch change.
+5. Distinguish code-verified, test-verified, measured, inferred, and proposed statements in all reports.

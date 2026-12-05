@@ -1,6 +1,6 @@
-# SYNC STATUS — Accio work → SignSync
+# SYNC STATUS — SignSync after issue #2 migration
 
-This is the repository synchronisation and provenance record. It must be updated when branch ownership, repository identity, or verified implementation state changes. Do not use it as a substitute for fresh test execution.
+This is the repository synchronisation and provenance record. It must be updated when branch ownership, repository identity, or verified implementation state changes. It is not a substitute for fresh test execution.
 
 ## 1. Canonical identity
 
@@ -9,93 +9,74 @@ This is the repository synchronisation and provenance record. It must be updated
 | Canonical repository | https://github.com/ashishkumartripathi/SignSync |
 | Repository name | SignSync |
 | Agent owner | Accio |
-| Current published branch | feature/accio-integration |
-| Reconciliation branch | accio/identity-and-provenance-reconciliation |
-| Remote main branch | Not present in the branch listing checked for this reconciliation |
+| Default branch | `feature/accio-integration` (`9fb1004`, unchanged by this work) |
+| Migration branch | `feature/sign-main-integration` |
+| Remote `main` | Not present in the branch listing |
 | Product codename | Signary (temporary; final public brand not approved) |
-| Source working copy | Accio local workspace |
+| Migration source | `ashishkumartripathi/SIGN` — read-only, authorised by issue #2 |
 
-The repository name is SignSync. Signary is the current product codename in the source tree, not a confirmed final brand. Do not silently rename either.
+See [REPOSITORY_IDENTITY.md](REPOSITORY_IDENTITY.md) for the ownership and separation rules that apply now.
 
-See [REPOSITORY_IDENTITY.md](REPOSITORY_IDENTITY.md) for the binding ownership and separation rules.
+## 2. What changed on 2026-12-05
 
-## 2. Commit provenance and correction to the earlier record
+SignSync issue #2 (owner) authorised a one-way migration of the Signary implementation and the Mission 04 study from SIGN. That authorisation narrows, rather than widens, the boundary: Accio may read SIGN for this migration and must never write to it.
 
-The Accio integration branch contains the Signary implementation and its measurement documentation. GitHub confirms that the exact commit objects 1d0f72e62a881a4a07ae5000f99ece2b13d3503a (initial implementation) and af1d7a881d0c58579630729f31c8ec23c9014f83 (latency and legacy comparison) are present in both SignSync and SIGN.
-
-Therefore, the earlier statement that the SIGN repository had an entirely unrelated baseline with no relationship to this work was inaccurate. The shared commit hashes establish shared historical commit objects. They do not grant either agent permission to operate in the other repository, and they do not make the current branches interchangeable.
-
-The latest verified SignSync branch head at the time of this reconciliation was:
-
-    9fb10040124d260e7b211a6d171454091dee781f
-    docs: record synchronisation status and correct one carried-over issue
-
-The SIGN Mission 03 baseline e085823e78e40ec699ac7a388202c7b1c456668b is not present in SignSync (GitHub returned no commit for that SHA in SignSync). The SIGN-only Mission 04 commits d8a872890c1e6b171001cdcaade1a94149ccb4fc and ffd39aa0114d2153c908092edbf2dfdb8feee46b are not SignSync commits.
-
-## 3. Mission 04 attribution and applicability
-
-The supplied Mission 04 report describes the landmark_core engine, 12 handshape classes, and a 19-sign feasibility study. That report is present on the SIGN branch mission-04/human-validation, based on SIGN commit e085823.
-
-It is not yet a verified SignSync milestone:
-
-- SignSync's README defines its scope as static ASL fingerspelling (letters).
-- SignSync's current service imports the CNN and model-registry pipeline.
-- The paths backend/app/vision/landmark_classifier.py and backend/app/vision/landmark_features.py do not exist on the inspected SignSync branch.
-- The SIGN Mission 04 measurements therefore cannot be represented as measurements of the current SignSync code.
-
-Do not copy the Mission 04 reports into the canonical SignSync documentation or claim their tests/latency/results for SignSync. They may be retained as external comparative reference material only, with their original repository, branch, base commit, and non-applicability clearly labelled. Any equivalent SignSync mission must be re-scoped to SignSync's actual code and independently executed.
-
-## 4. Existing SignSync engineering status (historical evidence)
-
-The following values are recorded in the existing SignSync documentation and historical commit reports; they are not a fresh test run from this reconciliation:
-
-| Area | Recorded status |
-|---|---|
-| Backend tests | 67 passed after the vocabulary/model-registry refactor, as recorded at 9fb1004 |
-| Frontend tests | 12 passed |
-| Frontend type-check/build | Previously reported clean |
-| Browser end-to-end / real webcam | Not verified |
-| CNN top-1 evaluation | 3.85% on 26 external corpus images; at chance |
-| Corpus licence | Undeclared in the evaluated corpus; commercial use not cleared |
-| End-to-end latency | Historical p50 ~1.07 s / p95 ~1.48 s |
-| Retraining | training/train_cnn.py was not present in the recorded roadmap |
-| Release readiness | Blocked |
-
-Source documents: [AI_MODEL_CARD.md](AI_MODEL_CARD.md), [TESTING_REPORT.md](TESTING_REPORT.md), and [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md).
-
-## 5. Known issue list carried from the prior handover
-
-| # | Issue | Recorded state |
+| Step | Ref | Result |
 |---|---|---|
-| 1 | Inherited CNN scored 3.85% top-1 and is unusable | Confirmed in the model card |
-| 2 | Engineering audit and model card differ on the cause of failure | Confirmed; audit reconciliation remains required |
-| 3 | Evaluation corpus licence is undeclared | Confirmed; commercial distribution is not cleared |
-| 4 | Backend allegedly broken after vocabulary/model-registry refactor | Incorrect as of af1d7a8; 67 backend tests were recorded passing after refactor |
-| 5 | Frontend type-check, 12 tests, build pass; browser E2E and webcam unverified | Historical report; not re-run here |
-| 6 | Latency ~1.07 s p50 / 1.48 s p95 | Historical measured result |
-| 7 | Dataset capture endpoints and manifest HTTP workflow absent | Recorded in requirements and roadmap |
-| 8 | Product not release-ready | Confirmed by recorded blockers |
+| Source fetched | `SIGN main` | `e085823e78e40ec699ac7a388202c7b1c456668b` (matches issue) |
+| Source fetched | `SIGN mission-04/human-validation` | `ffd39aa0114d2153c908092edbf2dfdb8feee46b` (matches issue) |
+| Branch cut from | `SignSync accio/identity-and-provenance-reconciliation` | `d7bbfe6` |
+| Port commit | `SignSync feature/sign-main-integration` | `3de48d2` |
+| Mission 04 docs commit | same branch | `e4860a3` |
 
-## 6. Files deliberately excluded from the original Accio integration
+Per-path detail — source blob, action, reason — is in [MIGRATION_MANIFEST_ISSUE_2.md](MIGRATION_MANIFEST_ISSUE_2.md). Nothing was pushed to, merged into, or branched in SIGN.
 
-| Excluded | Reason |
+## 3. Corrections to the previous record
+
+The previous version of this file said two things that are now obsolete. Both are corrected here rather than deleted silently.
+
+1. **"Accio must not read, write, or branch from SIGN at all."** Superseded by issue #2, which authorises a read-only migration. The write prohibition stands.
+2. **"Do not copy the Mission 04 reports into SignSync."** Superseded by issue #2, which requires importing them with explicit provenance labels. They are now in `docs/` with a banner naming the source repository, branch, base commit, and the fact that zero human samples exist.
+
+## 4. What the migrated code actually is
+
+| Area | State |
 |---|---|
-| .venv/ | Local Python environment |
-| frontend/node_modules/ | Reproducible from lockfile |
-| backend/frontend_dist/ | Build output |
-| backend/data/, backend/.cache/ | Downloaded corpora and caches |
-| _source_ref/ | Upstream clone; useful files preserved under legacy/ |
-| Debug crops of real people's hands | Privacy; not evidence |
-| Scratch scripts | One-off inspection scripts |
-| *.env | Secrets; only example configuration should be tracked |
+| Default engine | `signary-landmark-core-v1` — deterministic anatomical geometry over 21 MediaPipe landmarks |
+| Trained ML? | **No.** `trained: false`, `calibrated: false`. Not a learned classifier. |
+| Classes | 12 static handshape classes. Each has a display word, but the classes are handshape aliases, not signs. |
+| Inherited CNN | `signary-cnn-v1`, `usable: false`, 3.85% top-1 (chance) on a 26-image external corpus, blocked from promotion |
+| Human evaluation | **None.** Zero participants, zero consented samples, in either repository |
+| 19-sign feasibility | 1 class genuinely static (`i_love_you`), 1 arguable (`stop`), 17 need temporal, two-hand, or body context the one-frame/one-hand API cannot represent |
+| Dataset capture | Present but disabled by default (`SIGNARY_ENABLE_DATA_CAPTURE=false`), operator-gated, consent-required |
 
-The MediaPipe task bundle and inherited CNN artefact were retained because the runtime/model registry expects them. Moving binaries to LFS or release assets requires a separate, tested change.
+The 175.1 ms p50 / 216.8 ms p95 figures in the Mission 04 documents were measured against the SIGN baseline. They are plausible for this code because the module contents are byte-identical, but they are labelled as source measurements, not as SignSync measurements.
 
-## 7. Safe next steps for SignSync
+## 5. Engineering status carried by the migration
 
-1. Keep Accio work on SignSync only.
-2. Reconcile ENGINEERING_AUDIT.md §5.1 with AI_MODEL_CARD.md §3.
-3. Implement and verify the retraining path only after acquiring a dataset with a clear licence and complete class coverage.
-4. Measure Keras and NumPy inference paths separately before latency optimisation.
-5. Add browser and real-webcam acceptance tests.
-6. Do not claim recognition accuracy, sign-language translation, or release readiness without matching evaluation evidence.
+| Area | Recorded state |
+|---|---|
+| Backend tests | 98 passed on the SIGN baseline; see [TESTING_REPORT.md](TESTING_REPORT.md) for the SignSync re-run |
+| Frontend tests | 20 passed (2 files) |
+| Type-check / build | `tsc -b` clean; Vite production build succeeds |
+| Browser end-to-end / real webcam | **Not verified** in either repository |
+| Corpus licence | Undeclared in the evaluated corpus; commercial use not cleared |
+| Release readiness | Blocked on model quality, human evaluation, and corpus licensing |
+
+## 6. Open issues
+
+| # | Issue | State |
+|---|---|---|
+| 1 | Inherited CNN unusable (3.85% top-1) | Confirmed; blocked from promotion |
+| 2 | No human evaluation exists | Confirmed in both repositories; 0 participants |
+| 3 | Evaluation corpus licence undeclared | Unresolved; commercial distribution not cleared |
+| 4 | Signer-reviewed definition file for the 19 target signs | Not produced; blocks any capture effort |
+| 5 | Two-hand, temporal, and body-anchor support | Architectural gaps, documented in [RECOGNITION_ARCHITECTURE_GAP_ANALYSIS.md](RECOGNITION_ARCHITECTURE_GAP_ANALYSIS.md) |
+| 6 | Browser and physical-webcam acceptance | Procedure written, never executed |
+
+## 7. Rules for the next session
+
+1. Work on SignSync only; never write to SIGN.
+2. Do not merge the migration branch into the default branch without an owner decision.
+3. Do not claim human accuracy, trained-ML accuracy, or translation capability that does not exist.
+4. Re-run the verification commands rather than quoting this file as evidence.

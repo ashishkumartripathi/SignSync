@@ -21,6 +21,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ---
-Note: Upstream artefacts and reference source files in legacy/ originate from
-314Harsh/Sign-Language-Translator (MIT License, Copyright (c) 2025 314Harsh).
-See docs/THIRD_PARTY_NOTICES.md and legacy/LICENSE for full attribution.
+
+This product contains portions derived from
+https://github.com/314Harsh/Sign-Language-Translator,
+Copyright (c) 2025 314Harsh, also under the MIT License. Those files are
+preserved verbatim in `legacy/` and the derived material is identified in
+`docs/THIRD_PARTY_NOTICES.md`. The inherited model artefact
+(`backend/models/signary-cnn-v1/`) originates from the same source and is
+retained unmodified for diagnostic comparison only.
