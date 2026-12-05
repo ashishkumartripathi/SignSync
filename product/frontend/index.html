@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SignSync — read a hand into text</title>
+    <title>SignSync — every gesture deserves to be understood</title>
     <meta
       name="description"
       content="SignSync reads twelve static handshapes from one hand into text, and says plainly when it cannot."
@@ -22,7 +22,7 @@
 
     <header class="appbar">
       <div class="appbar__inner">
-        <a class="brand" href="#/read" aria-label="SignSync home">
+        <a class="brand" href="#/" aria-label="SignSync home">
           <span class="brand__mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12m0-5.5v-1a1.5 1.5 0 0 1 3 0V12m0-4.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-3.6-1.5L4 15.6a1.7 1.7 0 0 1 2.5-2.3L8 15" />
@@ -32,11 +32,6 @@
         </a>
 
         <nav class="nav" id="tabs" aria-label="Primary"></nav>
-
-        <div class="appbar__status" id="conn" data-state="warn">
-          <span class="dot" data-tone="warn" aria-hidden="true"></span>
-          <span>Checking API…</span>
-        </div>
       </div>
     </header>
 
@@ -44,13 +39,19 @@
 
     <footer class="footer">
       <div class="footer__inner">
-        <span>SignSync · twelve static handshapes · one hand at a time</span>
-        <span class="footer__sep" aria-hidden="true">/</span>
-        <span>A measurement, not a translator.</span>
-        <span class="footer__sep" aria-hidden="true">/</span>
-        <span>Images are decoded in memory and never stored.</span>
+        <span class="footer__brand">SignSync<span class="brand__dot">.</span></span>
+        <nav class="footer__nav" aria-label="Footer">
+          <a href="#/read">Read</a>
+          <a href="#/shapes">Gestures</a>
+          <a href="#/sessions">Sessions</a>
+          <a href="#/method">Method</a>
+        </nav>
+        <p class="footer__note">
+          Twelve static handshapes, one hand at a time. A reading is a measurement, not a translation.
+        </p>
       </div>
     </footer>
 
-    <!--SCRIPT-->  </body>
+    <!--SCRIPT-->
+  </body>
 </html>

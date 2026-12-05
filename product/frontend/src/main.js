@@ -3,21 +3,27 @@
  *
  * The store is deliberately tiny — a transcript string and a session id. All
  * durable state lives behind the API.
+ *
+ * Health is still polled, but it is no longer a badge in the header: the result
+ * is written to <html data-api="…"> so diagnostics and tests can read it while a
+ * first-time visitor is not shown a server version number.
  */
 
 import './styles.css'
 import { api } from './api.js'
 import { el } from './ui.js'
+import { LandingView } from './views/landing.js'
 import { MethodView } from './views/method.js'
 import { ReadView } from './views/read.js'
 import { SessionsView } from './views/sessions.js'
 import { ShapesView } from './views/shapes.js'
 
 const ROUTES = [
-  { path: '#/read', label: 'Read', title: 'Read', view: ReadView },
-  { path: '#/shapes', label: 'Gestures', title: 'Gesture reference', view: ShapesView },
-  { path: '#/sessions', label: 'Sessions', title: 'Sessions', view: SessionsView },
-  { path: '#/method', label: 'Method', title: 'Method and limits', view: MethodView },
+  { path: '#/', label: 'Home', title: 'SignSync', view: LandingView, mode: 'landing' },
+  { path: '#/read', label: 'Read', title: 'Read', view: ReadView, mode: 'app' },
+  { path: '#/shapes', label: 'Gestures', title: 'Gesture reference', view: ShapesView, mode: 'app' },
+  { path: '#/sessions', label: 'Sessions', title: 'Sessions', view: SessionsView, mode: 'app' },
+  { path: '#/method', label: 'Method', title: 'Method and limits', view: MethodView, mode: 'app' },
 ]
 
 const store = {
@@ -38,9 +44,7 @@ window.setInterval(() => {
 
 const main = document.querySelector('#main')
 const tabs = document.querySelector('#tabs')
-const conn = document.querySelector('#conn')
-const connDot = conn.querySelector('.dot')
-const connLabel = conn.querySelector('span:last-child')
+const appbar = document.querySelector('.appbar')
 
 let current = null
 
@@ -52,12 +56,25 @@ function navigate(hash) {
   window.location.hash = hash
 }
 
+function normalise(hash) {
+  // "", "#" and "#/" are all the front door.
+  if (!hash || hash === '#' || hash === '#/') return '#/'
+  return hash
+}
+
 function routeFor(hash) {
-  return ROUTES.find((route) => route.path === hash) || ROUTES[0]
+  const target = normalise(hash)
+  return ROUTES.find((route) => route.path === target) || ROUTES[0]
 }
 
 function render() {
-  const route = routeFor(window.location.hash || '#/read')
+  const route = routeFor(window.location.hash)
+  const landing = route.mode === 'landing'
+
+  document.body.dataset.mode = route.mode
+  appbar.classList.toggle('appbar--landing', landing)
+  main.className = landing ? 'main main--landing' : 'main'
+
   for (const link of tabs.querySelectorAll('a')) {
     if (link.getAttribute('href') === route.path) link.setAttribute('aria-current', 'page')
     else link.removeAttribute('aria-current')
@@ -67,8 +84,9 @@ function render() {
   const view = route.view({ store, navigate })
   current = view
   main.replaceChildren(view.element)
-  main.focus({ preventScroll: true })
-  document.title = `SignSync — ${route.title}`
+  window.scrollTo({ top: 0, behavior: 'instant' })
+  document.title =
+    route.path === '#/' ? 'SignSync — every gesture deserves to be understood' : `SignSync — ${route.title}`
 }
 
 for (const route of ROUTES) {
@@ -78,16 +96,14 @@ for (const route of ROUTES) {
 window.addEventListener('hashchange', render)
 
 async function pollHealth() {
+  const root = document.documentElement
   try {
     const health = await api.health()
-    const ready = health.status === 'ok'
-    conn.dataset.state = ready ? 'ok' : 'warn'
-    connDot.dataset.tone = ready ? 'ok' : 'warn'
-    connLabel.textContent = ready ? `API ready · v${health.version}` : 'Engine unavailable'
+    root.dataset.api = health.status === 'ok' ? 'ok' : 'degraded'
+    root.dataset.apiVersion = health.version || ''
   } catch {
-    conn.dataset.state = 'down'
-    connDot.dataset.tone = 'error'
-    connLabel.textContent = 'API offline'
+    root.dataset.api = 'offline'
+    root.dataset.apiVersion = ''
   }
 }
 

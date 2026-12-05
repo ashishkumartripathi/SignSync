@@ -1,0 +1,177 @@
+{
+  "base": "http://127.0.0.1:8133",
+  "at": "2026-12-05T18:02:57.338Z",
+  "checks": [
+    {
+      "check": "root-renders-landing",
+      "h1": "Every gesture deserves to be understood.",
+      "hash": "",
+      "pass": true
+    },
+    {
+      "check": "no-api-badge-visible",
+      "hasApiReady": false,
+      "hasVersion": false,
+      "pass": true
+    },
+    {
+      "check": "health-still-polled",
+      "api": "ok",
+      "version": "0.1.0",
+      "pass": true
+    },
+    {
+      "check": "landing-no-overflow-1440",
+      "overflow": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "pass": true
+    },
+    {
+      "check": "landing-sections",
+      "sections": [
+        {
+          "sel": "#hero-title",
+          "present": true
+        },
+        {
+          "sel": "#problem-title",
+          "present": true
+        },
+        {
+          "sel": "#how-title",
+          "present": true
+        },
+        {
+          "sel": "#capabilities-title",
+          "present": true
+        },
+        {
+          "sel": "#preview-title",
+          "present": true
+        },
+        {
+          "sel": "#closing-title",
+          "present": true
+        }
+      ],
+      "pass": true
+    },
+    {
+      "check": "cta-try-goes-to-read",
+      "hash": "#/read",
+      "stage": 1,
+      "pass": true
+    },
+    {
+      "check": "logo-goes-home",
+      "hash": "#/",
+      "pass": true
+    },
+    {
+      "check": "cta-explore-goes-to-shapes",
+      "hash": "#/shapes",
+      "pass": true
+    },
+    {
+      "check": "landing-console",
+      "errors": 0,
+      "pass": true
+    },
+    {
+      "check": "route-read",
+      "current": "Read",
+      "overflow": false,
+      "consoleErrors": 0,
+      "pass": true
+    },
+    {
+      "check": "route-gestures",
+      "current": "Gestures",
+      "overflow": false,
+      "consoleErrors": 0,
+      "pass": true
+    },
+    {
+      "check": "route-sessions",
+      "current": "Sessions",
+      "overflow": false,
+      "consoleErrors": 0,
+      "pass": true
+    },
+    {
+      "check": "route-method",
+      "current": "Method",
+      "overflow": false,
+      "consoleErrors": 0,
+      "pass": true
+    },
+    {
+      "check": "landing-tablet",
+      "overflow": false,
+      "scrollWidth": 768,
+      "clientWidth": 768,
+      "navRows": {
+        "navScroll": 732,
+        "navClient": 732
+      },
+      "consoleErrors": 0,
+      "pass": true
+    },
+    {
+      "check": "landing-mobile",
+      "overflow": false,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "navRows": {
+        "navScroll": 362,
+        "navClient": 362
+      },
+      "consoleErrors": 0,
+      "pass": true
+    },
+    {
+      "check": "footer-link-navigates",
+      "hash": "#/method",
+      "pass": true
+    },
+    {
+      "check": "keyboard-focus",
+      "focus": [
+        {
+          "tag": "a",
+          "label": "Skip to content",
+          "outline": "2px"
+        },
+        {
+          "tag": "a",
+          "label": "SignSync home",
+          "outline": "2px"
+        },
+        {
+          "tag": "a",
+          "label": "Home",
+          "outline": "2px"
+        },
+        {
+          "tag": "a",
+          "label": "Read",
+          "outline": "2px"
+        },
+        {
+          "tag": "a",
+          "label": "Gestures",
+          "outline": "2px"
+        },
+        {
+          "tag": "a",
+          "label": "Sessions",
+          "outline": "2px"
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "consoleErrors": [],
+  "failed": []
+}

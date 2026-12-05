@@ -27,6 +27,8 @@ const PATHS = {
   refresh: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5',
   shield: 'M12 3.5 19.5 6v6c0 4.4-3.1 7.6-7.5 9-4.4-1.4-7.5-4.6-7.5-9V6z',
   server: 'M4 5.5h16v5H4zM4 13.5h16v5H4zM7.5 8v.1M7.5 16v.1',
+  'arrow-right': 'M4 12h15m0 0-5.5-5.5M19 12l-5.5 5.5',
+  scan: 'M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15M8 12h8',
 }
 
 export function icon(name, { size = 18, className = 'icon', style = null } = {}) {
