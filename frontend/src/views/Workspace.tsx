@@ -27,6 +27,12 @@ const TONE: Record<string, 'ok' | 'warn'> = {
 export default function Workspace() {
   const camera = useCamera()
   const transcript = useTranscript()
+
+  /* Explicit teardown so a route change cannot leave the stream running. The
+     hook also stops tracks on unmount; stop() is idempotent. */
+  const stopRef = useRef(camera.stop)
+  stopRef.current = camera.stop
+  useEffect(() => () => stopRef.current(), [])
   const [source, setSource] = useState<Source>('camera')
   const [paused, setPaused] = useState(false)
   const [latest, setLatest] = useState<Prediction | null>(null)
