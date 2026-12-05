@@ -68,6 +68,12 @@ export function createViewer(canvas, { onTick } = {}) {
   const hemisphere = new THREE.HemisphereLight(0xffffff, 0xbbcbeb, 0.42)
   scene.add(hemisphere)
 
+  // The studio rig turns with the camera. Fixed world lights look correct while
+  // the visitor stays in front of the hand and leave it as a flat silhouette the
+  // moment they orbit round the back, which the model has to survive.
+  const lightRig = new THREE.Group()
+  scene.add(lightRig)
+
   const key = new THREE.DirectionalLight(0xffffff, 3.0)
   key.position.set(2.8, 2.6, 2.9)
   key.castShadow = true
@@ -81,23 +87,23 @@ export function createViewer(canvas, { onTick } = {}) {
   key.shadow.camera.bottom = -1.3
   key.shadow.camera.near = 0.5
   key.shadow.camera.far = 10
-  scene.add(key)
+  lightRig.add(key)
 
   // Fill from the front-left so the palm side is not lit by the rim alone.
   const fill = new THREE.DirectionalLight(0xe4eeff, 0.55)
   fill.position.set(-3.0, 0.5, 1.2)
-  scene.add(fill)
+  lightRig.add(fill)
 
   // Low kicker from the ulnar side: separates the hand from the pale stage
   // without flattening the palm.
   const kicker = new THREE.DirectionalLight(0xffffff, 0.45)
   kicker.position.set(3.2, -1.4, 1.0)
-  scene.add(kicker)
+  lightRig.add(kicker)
 
   // Electric Blue rim: separates the silhouette from the pale stage.
-  const rim = new THREE.DirectionalLight(0x3f6fe0, 0.9)
+  const rim = new THREE.DirectionalLight(0x4a76e8, 0.6)
   rim.position.set(-1.4, 1.6, -3.2)
-  scene.add(rim)
+  lightRig.add(rim)
 
   // The key light casts onto the hand itself — fingers shadow the palm, the
   // thumb shadows its own column. That self-shadowing is the cue that reads as
@@ -266,6 +272,7 @@ export function createViewer(canvas, { onTick } = {}) {
     }
 
     controls.update()
+    lightRig.rotation.y = controls.getAzimuthalAngle()
     renderer.render(scene, camera)
     frames += 1
     // A cheap, honest signal that the scene is actually drawing, readable by the

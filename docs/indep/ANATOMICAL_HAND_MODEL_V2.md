@@ -237,9 +237,15 @@ solver, and it is documented as such — finger-level collisions are out of scop
 | Key | directional, intensity 3.0, from (2.8, 2.6, 2.9), casts the shadow map |
 | Fill | directional `0xe4eeff`, 0.55, front-left |
 | Kicker | directional, 0.45, from below the ulnar side |
-| Rim | directional `0x3f6fe0`, 0.9, behind — the Electric Blue separation |
+| Rim | directional `0x4a76e8`, 0.6, behind — the Electric Blue separation |
 | Ambient | hemisphere 0.42, sky white / ground `0xbbcbeb` |
 | Shadows | `PCFSoftShadowMap`, 1024², `normalBias 0.022`, `bias −0.0012` |
+
+The key, fill, kicker and rim are parented to a light rig that rotates with the
+camera's azimuth. Fixed world lights look correct while the visitor stays in
+front of the hand and leave it as a flat blue silhouette the moment they orbit
+round the back — which the brief's "recognisable from front, back, side and
+three-quarter views" does not allow.
 
 The hand casts **onto itself**; fingers shade the palm and the thumb shades its
 own column. A shadow catcher behind the hands was tried and removed: at this
