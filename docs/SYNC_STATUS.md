@@ -1,104 +1,101 @@
 # SYNC STATUS — Accio work → SignSync
 
-Synchronisation record. Written by the Accio working copy, not by a later
-contributor. Update or supersede this file when the state changes; do not delete it,
-because it is the only place the provenance of the initial branch is written down.
+This is the repository synchronisation and provenance record. It must be updated when branch ownership, repository identity, or verified implementation state changes. Do not use it as a substitute for fresh test execution.
 
-## 1. What this repository contains
+## 1. Canonical identity
 
-| Field | Value |
+| Field | Verified value |
 |---|---|
-| Canonical repository | `https://github.com/ashishkumartripathi/SignSync` |
-| Published branch | `feature/accio-integration` |
-| Canonical integration branch | `main` (**does not exist yet on the remote**) |
-| Internal project identifier | `sign-language-gesture-recognition` |
-| Working codename | `Signary` — **temporary; the final product name is undecided** |
+| Canonical repository | https://github.com/ashishkumartripathi/SignSync |
+| Repository name | SignSync |
+| Agent owner | Accio |
+| Current published branch | feature/accio-integration |
+| Reconciliation branch | accio/identity-and-provenance-reconciliation |
+| Remote main branch | Not present in the branch listing checked for this reconciliation |
+| Product codename | Signary (temporary; final public brand not approved) |
 | Source working copy | Accio local workspace |
 
-The codename in the code, UI, `package.json` name and `SIGNARY_*` environment
-variables is **not** a branding decision. Do not treat it as final.
+The repository name is SignSync. Signary is the current product codename in the source tree, not a confirmed final brand. Do not silently rename either.
 
-## 2. Provenance
+See [REPOSITORY_IDENTITY.md](REPOSITORY_IDENTITY.md) for the binding ownership and separation rules.
 
-The branch carries two commits produced in the Accio working copy:
+## 2. Commit provenance and correction to the earlier record
 
-```
-af1d7a8  docs: record measured latency and the legacy comparison
-1d0f72e  feat: initial Signary implementation
-```
+The Accio integration branch contains the Signary implementation and its measurement documentation. GitHub confirms that the exact commit objects 1d0f72e62a881a4a07ae5000f99ece2b13d3503a (initial implementation) and af1d7a881d0c58579630729f31c8ec23c9014f83 (latency and legacy comparison) are present in both SignSync and SIGN.
 
-`1d0f72e` is an original root commit; it has no parent in this repository and no
-relationship to any other history. The earlier target repository
-(`ashishkumartripathi/SIGN`) contains an unrelated baseline that this work does not
-derive from and does not merge. No history was rewritten to produce this branch.
+Therefore, the earlier statement that the SIGN repository had an entirely unrelated baseline with no relationship to this work was inaccurate. The shared commit hashes establish shared historical commit objects. They do not grant either agent permission to operate in the other repository, and they do not make the current branches interchangeable.
 
-## 3. Corrections to the carried-over issue list
+The latest verified SignSync branch head at the time of this reconciliation was:
 
-The handover note listed eight known issues. Seven stand. **One is incorrect and is
-corrected here**, because leaving it would send the next engineer to fix something
-that is already fixed.
+    9fb10040124d260e7b211a6d171454091dee781f
+    docs: record synchronisation status and correct one carried-over issue
 
-| # | Claim | Verified state |
+The SIGN Mission 03 baseline e085823e78e40ec699ac7a388202c7b1c456668b is not present in SignSync (GitHub returned no commit for that SHA in SignSync). The SIGN-only Mission 04 commits d8a872890c1e6b171001cdcaade1a94149ccb4fc and ffd39aa0114d2153c908092edbf2dfdb8feee46b are not SignSync commits.
+
+## 3. Mission 04 attribution and applicability
+
+The supplied Mission 04 report describes the landmark_core engine, 12 handshape classes, and a 19-sign feasibility study. That report is present on the SIGN branch mission-04/human-validation, based on SIGN commit e085823.
+
+It is not yet a verified SignSync milestone:
+
+- SignSync's README defines its scope as static ASL fingerspelling (letters).
+- SignSync's current service imports the CNN and model-registry pipeline.
+- The paths backend/app/vision/landmark_classifier.py and backend/app/vision/landmark_features.py do not exist on the inspected SignSync branch.
+- The SIGN Mission 04 measurements therefore cannot be represented as measurements of the current SignSync code.
+
+Do not copy the Mission 04 reports into the canonical SignSync documentation or claim their tests/latency/results for SignSync. They may be retained as external comparative reference material only, with their original repository, branch, base commit, and non-applicability clearly labelled. Any equivalent SignSync mission must be re-scoped to SignSync's actual code and independently executed.
+
+## 4. Existing SignSync engineering status (historical evidence)
+
+The following values are recorded in the existing SignSync documentation and historical commit reports; they are not a fresh test run from this reconciliation:
+
+| Area | Recorded status |
+|---|---|
+| Backend tests | 67 passed after the vocabulary/model-registry refactor, as recorded at 9fb1004 |
+| Frontend tests | 12 passed |
+| Frontend type-check/build | Previously reported clean |
+| Browser end-to-end / real webcam | Not verified |
+| CNN top-1 evaluation | 3.85% on 26 external corpus images; at chance |
+| Corpus licence | Undeclared in the evaluated corpus; commercial use not cleared |
+| End-to-end latency | Historical p50 ~1.07 s / p95 ~1.48 s |
+| Retraining | training/train_cnn.py was not present in the recorded roadmap |
+| Release readiness | Blocked |
+
+Source documents: [AI_MODEL_CARD.md](AI_MODEL_CARD.md), [TESTING_REPORT.md](TESTING_REPORT.md), and [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md).
+
+## 5. Known issue list carried from the prior handover
+
+| # | Issue | Recorded state |
 |---|---|---|
-| 1 | Inherited CNN scored 3.85% top-1 and is unusable | **Confirmed.** See `AI_MODEL_CARD.md` §3. |
-| 2 | Audit and model card contradict each other on cause | **Confirmed.** `ENGINEERING_AUDIT.md` §5.1 attributes the accuracy problem to framing and implies the weights are sound; `AI_MODEL_CARD.md` §3 establishes the weights are degenerate. Not yet reconciled in the audit text. |
-| 3 | Evaluation corpus declares no licence | **Confirmed.** `DATASET_DOCUMENTATION.md` §3. Commercial use of weights trained on it is not cleared. |
-| 4 | *"The FastAPI backend is currently broken after the vocabulary and model registry refactor. The reported 67 passing tests predate the latest incomplete changes."* | **INCORRECT as of `af1d7a8`.** The refactor was completed before this branch was cut. Verified: `import app.main, app.vocabulary, app.model_registry, app.routes, app.vision.pipeline` succeeds, and `pytest -q` reports **67 passed, exit 0** *after* the refactor. The server also boots and serves `/`, `/app`, `/assets/*`, `/docs/*.md` and `/LICENSE`. |
-| 5 | Frontend type-check, 12 tests, build pass; browser E2E and webcam unverified | **Confirmed.** `TESTING_REPORT.md` §6. |
-| 6 | Latency ~1.07 s p50, 1.48 s p95 | **Confirmed.** Measured, cross-checked over HTTP. `TESTING_REPORT.md` §5. This makes the 4 fps camera loop unsustainable. |
-| 7 | Dataset capture endpoints and manifest HTTP workflow not implemented | **Confirmed.** `PRODUCT_REQUIREMENTS.md` §4 B8; `IMPLEMENTATION_ROADMAP.md`. |
-| 8 | Do not mark the product release-ready | **Confirmed.** `TESTING_REPORT.md` §6, `PRODUCT_REQUIREMENTS.md` §8. |
+| 1 | Inherited CNN scored 3.85% top-1 and is unusable | Confirmed in the model card |
+| 2 | Engineering audit and model card differ on the cause of failure | Confirmed; audit reconciliation remains required |
+| 3 | Evaluation corpus licence is undeclared | Confirmed; commercial distribution is not cleared |
+| 4 | Backend allegedly broken after vocabulary/model-registry refactor | Incorrect as of af1d7a8; 67 backend tests were recorded passing after refactor |
+| 5 | Frontend type-check, 12 tests, build pass; browser E2E and webcam unverified | Historical report; not re-run here |
+| 6 | Latency ~1.07 s p50 / 1.48 s p95 | Historical measured result |
+| 7 | Dataset capture endpoints and manifest HTTP workflow absent | Recorded in requirements and roadmap |
+| 8 | Product not release-ready | Confirmed by recorded blockers |
 
-## 4. Immediate blockers, in priority order
-
-1. **Model is at chance.** No amount of UI work fixes this. Retraining is scripted
-   (`training/prepare_corpus.py`, `training/evaluate.py`) but `train_cnn.py` does not
-   exist, and corpus acquisition stalls on HTTP 429 at roughly 6/26 classes.
-2. **Latency.** ~1.07 s per frame. Suspects: Keras CPU per-call overhead, MediaPipe
-   init, no warm-up at startup. Cheap experiments are listed in the testing report.
-3. **Corpus licence.** Blocks commercial distribution of any trained weights.
-4. **Nothing is browser-verified.** No real webcam run, no composed E2E.
-
-## 5. Files deliberately excluded from the commit
+## 6. Files deliberately excluded from the original Accio integration
 
 | Excluded | Reason |
 |---|---|
-| `.venv/` | Local Python environment (~600 MB) |
-| `frontend/node_modules/` | Reproducible from `package-lock.json` |
-| `backend/frontend_dist/` | Build output, regenerated by `npm run build` |
-| `backend/data/`, `backend/.cache/` | Downloaded corpora and caches |
-| `_source_ref/` | Shallow clone of the upstream repository; its useful files are preserved under `legacy/` |
-| `docs/eval_smoke/debug/`, `docs/eval/**/debug/` | Debug crops of a real person's hand — privacy, and not evidence |
-| `_*.py` scratch scripts | One-off inspection scripts |
-| `*.env` | Secrets. Only `.env.example` (documented defaults, no values) is tracked |
+| .venv/ | Local Python environment |
+| frontend/node_modules/ | Reproducible from lockfile |
+| backend/frontend_dist/ | Build output |
+| backend/data/, backend/.cache/ | Downloaded corpora and caches |
+| _source_ref/ | Upstream clone; useful files preserved under legacy/ |
+| Debug crops of real people's hands | Privacy; not evidence |
+| Scratch scripts | One-off inspection scripts |
+| *.env | Secrets; only example configuration should be tracked |
 
-**Two binary artefacts are included on purpose**, and are not "unnecessary":
+The MediaPipe task bundle and inherited CNN artefact were retained because the runtime/model registry expects them. Moving binaries to LFS or release assets requires a separate, tested change.
 
-- `backend/models/mediapipe/hand_landmarker.task` (7.5 MB) — MediaPipe ≥ 1.0 has no
-  built-in hand model; without this bundle the detector cannot initialise and the
-  product does not start.
-- `backend/models/signary-cnn-v1/model.h5` (7.9 MB) — the artefact the model registry
-  loads. The registry refuses to start when it is missing.
+## 7. Safe next steps for SignSync
 
-Both were already in the root commit; excluding them now would either rewrite history
-(forbidden) or ship a repository that cannot run. They should be moved to Git LFS or
-release assets only as a deliberate, separate change.
-
-`docs/eval_smoke/report.json` (37 KB) is included because `TESTING_REPORT.md` cites it
-as evidence. It contains no image data.
-
-## 6. What was not done in this synchronisation
-
-- No merge into `main`, no rebase, no history rewrite.
-- `main` was not created on the remote.
-- No application code was changed, renamed or rebranded.
-- No new feature work was started.
-
-## 7. Suggested first moves for the next engineering task
-
-1. Create `main` on the remote from this branch once reviewed, *then* treat `main` as
-   the integration baseline and stop pushing to `feature/accio-integration`.
-2. Reconcile `ENGINEERING_AUDIT.md` §5.1 with `AI_MODEL_CARD.md` §3 (issue 2).
-3. Write `training/train_cnn.py` and harden `prepare_corpus.py` against HTTP 429.
-4. Measure one latency sample per backend (`keras` vs `numpy`) before optimising.
-5. Resolve the corpus licence before any weights are distributed.
+1. Keep Accio work on SignSync only.
+2. Reconcile ENGINEERING_AUDIT.md §5.1 with AI_MODEL_CARD.md §3.
+3. Implement and verify the retraining path only after acquiring a dataset with a clear licence and complete class coverage.
+4. Measure Keras and NumPy inference paths separately before latency optimisation.
+5. Add browser and real-webcam acceptance tests.
+6. Do not claim recognition accuracy, sign-language translation, or release readiness without matching evaluation evidence.
