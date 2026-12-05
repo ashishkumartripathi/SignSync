@@ -21,6 +21,15 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost", "testclient"})
+_PROXY_HEADER_NAMES = (
+    "x-forwarded-for",
+    "forwarded",
+    "x-real-ip",
+    "true-client-ip",
+    "cf-connecting-ip",
+    "x-forwarded-host",
+    "x-forwarded-proto",
+)
 
 
 def _get_audit(request: Request) -> SecurityAuditLog:
@@ -30,7 +39,11 @@ def _get_audit(request: Request) -> SecurityAuditLog:
         audit = getattr(request.app.state, "_fallback_audit_log", None)
         if audit is None:
             settings = request.app.state.settings
-            audit = SecurityAuditLog(settings.data_dir, hmac_key=settings.audit_hmac_key)
+            audit = SecurityAuditLog(
+                settings.data_dir,
+                hmac_key=settings.audit_hmac_key,
+                previous_hmac_keys=settings.audit_hmac_previous_keys,
+            )
             request.app.state._fallback_audit_log = audit
     return audit
 
@@ -81,13 +94,14 @@ def require_operator_access(request: Request) -> None:
         return
 
     # Guard against reverse-proxy loopback spoofing when SIGNARY_OPERATOR_TOKEN is unset.
-    if request.headers.get("x-forwarded-for") or request.headers.get("forwarded"):
+    present_proxy_headers = [h for h in _PROXY_HEADER_NAMES if request.headers.get(h)]
+    if present_proxy_headers:
         audit.record(
             event_type="operator_auth",
             outcome="denied_forwarded_without_token",
             actor="unauthenticated",
             client_host=client_host,
-            details={"path": path, "method": request.method},
+            details={"path": path, "method": request.method, "proxy_headers": present_proxy_headers},
         )
         raise Forbidden(
             code="operator_auth_required",
@@ -234,12 +248,20 @@ def add_dataset_sample(payload: SampleCaptureRequest, request: Request) -> dict[
     settings = request.app.state.settings
     store = request.app.state.service.dataset_store
 
+    try:
+        safe_ds = validate_safe_identifier(payload.dataset_id, "dataset_id")
+        safe_label = validate_safe_identifier(payload.label, "label")
+        safe_subject = validate_safe_identifier(payload.subject_id, "subject_id")
+        safe_session = validate_safe_identifier(payload.session_id, "session_id")
+    except DatasetError as exc:
+        raise ApiError(exc.status_code, exc.code, exc.message) from exc
+
     if not payload.consent_granted:
         _get_audit(request).record(
             event_type="dataset_capture",
             outcome="denied_missing_consent",
             client_host=request.client.host if request.client else None,
-            details={"dataset_id": payload.dataset_id, "subject_id": payload.subject_id},
+            details={"dataset_id": safe_ds, "subject_id": safe_subject},
         )
         raise Forbidden(
             code="consent_required",
@@ -255,12 +277,12 @@ def add_dataset_sample(payload: SampleCaptureRequest, request: Request) -> dict[
 
     try:
         saved = store.add_sample(
-            dataset_id=payload.dataset_id,
-            label=payload.label,
+            dataset_id=safe_ds,
+            label=safe_label,
             rgb=rgb,
             consent_granted=payload.consent_granted,
-            subject_id=payload.subject_id,
-            session_id=payload.session_id,
+            subject_id=safe_subject,
+            session_id=safe_session,
             allow_duplicates=payload.allow_duplicates,
             lighting=payload.lighting,
             background=payload.background,
@@ -276,7 +298,7 @@ def add_dataset_sample(payload: SampleCaptureRequest, request: Request) -> dict[
             details={
                 "dataset_id": saved["dataset_id"],
                 "sample_id": saved["sample_id"],
-                "subject_id": payload.subject_id,
+                "subject_id": safe_subject,
                 "consent_id": saved.get("consent_id"),
                 "consent_purpose": saved.get("consent_purpose"),
             },
@@ -287,7 +309,7 @@ def add_dataset_sample(payload: SampleCaptureRequest, request: Request) -> dict[
             event_type="dataset_capture",
             outcome=f"rejected_{exc.code}",
             client_host=request.client.host if request.client else None,
-            details={"dataset_id": payload.dataset_id, "subject_id": payload.subject_id, "code": exc.code},
+            details={"dataset_id": safe_ds, "subject_id": safe_subject, "code": exc.code},
         )
         if exc.status_code == 409:
             raise ConflictError(code=exc.code, message=exc.message) from exc
@@ -478,6 +500,8 @@ def list_audit_events(
         "chainIntact": status["chain_intact"],
         "hmacVerified": status["hmac_verified"],
         "hmacMode": status["hmac_mode"],
+        "activeKeyId": audit.hmac_key_id,
+        "keyIdsSeen": status.get("key_ids_seen", []),
         "totalEvents": status["total_events"],
         "integrityError": status["error"],
         "events": audit.read_events(limit=limit),

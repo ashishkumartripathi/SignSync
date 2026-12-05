@@ -205,3 +205,68 @@ export interface ModelRegistryManifest {
   activeByEngine: Record<string, string | null>
   models: ModelRegistryEntry[]
 }
+
+export type ConsentPurpose = 'landmark_training' | 'gesture_evaluation' | 'temporal_training'
+
+export interface ConsentStatusResponse {
+  subject_id: string
+  status: 'active' | 'withdrawn' | 'unrecorded' | string
+  withdrawn: boolean
+  global_withdrawn: boolean
+  withdrawn_purposes: string[]
+  withdrawn_at: string | null
+  withdrawal_reason: string | null
+  active_purposes: string[]
+  last_consent_id: string | null
+  event_count: number
+}
+
+export interface DeletionLifecycle {
+  status: string
+  local_raw_and_manifest: string
+  previously_trained_models: string
+  external_backups: string
+}
+
+export interface ConsentWithdrawResponse {
+  withdrawal: Record<string, unknown>
+  deletion: {
+    subject_id: string
+    deleted_samples: number
+    deleted_images: number
+    datasets_updated: string[]
+    deletion_lifecycle?: DeletionLifecycle
+  } | null
+}
+
+export interface RetentionPurgeResponse {
+  retention_days: number
+  cutoff_iso: string
+  dry_run: boolean
+  expired_samples: number
+  deleted_samples: number
+  deleted_images: number
+  datasets_affected: string[]
+  malformed_timestamp_count: number
+  malformed_samples: { dataset_id: string; sample_id: string | null; raw_created_at: string }[]
+}
+
+export interface AuditEventEntry {
+  event_id: string
+  ts: string | null
+  event_type: string
+  outcome: string
+  actor: string
+  details?: Record<string, unknown>
+}
+
+export interface AuditEventsResponse {
+  chainIntact: boolean
+  hmacVerified: boolean | null
+  hmacMode: string
+  activeKeyId?: string | null
+  keyIdsSeen?: string[]
+  totalEvents: number
+  integrityError: string | null
+  events: AuditEventEntry[]
+}

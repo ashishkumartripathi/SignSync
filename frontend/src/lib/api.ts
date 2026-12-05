@@ -1,10 +1,16 @@
 import type {
+  AuditEventsResponse,
+  ConsentPurpose,
+  ConsentStatusResponse,
+  ConsentWithdrawResponse,
   DatasetSummary,
+  DeletionLifecycle,
   HealthResponse,
   ModelInfoResponse,
   ModelRegistryManifest,
   Prediction,
   RecognitionEngineName,
+  RetentionPurgeResponse,
   VocabularyResponse,
 } from './types'
 
@@ -142,6 +148,8 @@ export const api = {
       subject_id: string
       session_id: string
       consent_granted: boolean
+      consent_purpose?: ConsentPurpose
+      consent_version?: string
       image_base64: string
     },
     options?: RequestOptions,
@@ -153,6 +161,75 @@ export const api = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       },
+      options,
+    )
+  },
+
+  getConsentStatus(
+    subjectId: string,
+    datasetId?: string,
+    options?: RequestOptions,
+  ): Promise<ConsentStatusResponse> {
+    const qs = datasetId ? `?dataset_id=${encodeURIComponent(datasetId)}` : ''
+    return request<ConsentStatusResponse>(
+      `/dataset/consent/${encodeURIComponent(subjectId)}${qs}`,
+      { method: 'GET' },
+      options,
+    )
+  },
+
+  withdrawConsent(
+    payload: {
+      subject_id: string
+      dataset_id?: string
+      purpose?: ConsentPurpose
+      reason?: string
+      delete_existing_data?: boolean
+    },
+    options?: RequestOptions,
+  ): Promise<ConsentWithdrawResponse> {
+    return request<ConsentWithdrawResponse>(
+      '/dataset/consent/withdraw',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      options,
+    )
+  },
+
+  deleteSample(
+    datasetId: string,
+    sampleId: string,
+    options?: RequestOptions,
+  ): Promise<{ deleted: { sample_id: string; deleted_samples: number; deletion_lifecycle?: DeletionLifecycle } }> {
+    return request(
+      `/dataset/${encodeURIComponent(datasetId)}/samples/${encodeURIComponent(sampleId)}`,
+      { method: 'DELETE' },
+      options,
+    )
+  },
+
+  purgeRetention(
+    payload: { retention_days?: number; dataset_id?: string; dry_run?: boolean },
+    options?: RequestOptions,
+  ): Promise<RetentionPurgeResponse> {
+    return request<RetentionPurgeResponse>(
+      '/dataset/retention/purge',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      options,
+    )
+  },
+
+  getAuditEvents(limit = 20, options?: RequestOptions): Promise<AuditEventsResponse> {
+    return request<AuditEventsResponse>(
+      `/audit/events?limit=${encodeURIComponent(String(limit))}`,
+      { method: 'GET' },
       options,
     )
   },

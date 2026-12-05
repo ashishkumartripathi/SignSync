@@ -61,7 +61,11 @@ class RecognitionService:
         self._landmark_ml: LandmarkMLClassifier | None = None
         self._active_ml_id: str | None = None
         self._dataset_store: DatasetStore | None = None
-        self.audit_log = SecurityAuditLog(settings.data_dir, hmac_key=settings.audit_hmac_key)
+        self.audit_log = SecurityAuditLog(
+            settings.data_dir,
+            hmac_key=settings.audit_hmac_key,
+            previous_hmac_keys=settings.audit_hmac_previous_keys,
+        )
         self._lock = threading.Lock()
         self.started_at = time.time()
         self.startup_error: str | None = None

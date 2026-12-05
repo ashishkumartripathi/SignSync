@@ -123,6 +123,7 @@ class Settings:
     operator_token: str = ""
     dataset_retention_days: int = 30
     audit_hmac_key: str = ""
+    audit_hmac_previous_keys: tuple[str, ...] = ()
 
     # --- logging ---
     log_level: str = "INFO"
@@ -180,6 +181,7 @@ def load_settings() -> Settings:
         operator_token=_env_str("SIGNARY_OPERATOR_TOKEN", ""),
         dataset_retention_days=max(1, _env_int("SIGNARY_DATASET_RETENTION_DAYS", 30)),
         audit_hmac_key=_env_str("SIGNARY_AUDIT_HMAC_KEY", ""),
+        audit_hmac_previous_keys=_env_list("SIGNARY_AUDIT_HMAC_PREVIOUS_KEYS", ()),
         log_level=_env_str("SIGNARY_LOG_LEVEL", "INFO").upper(),
         log_json=_env_bool("SIGNARY_LOG_JSON", True),
     )

@@ -1,6 +1,6 @@
 # SignSync — Security & Privacy Architecture
 
-Last reconciled: **2026-12-05** against [`backend/app/main.py`](../backend/app/main.py), [`backend/app/routes.py`](../backend/app/routes.py), [`backend/app/dataset_routes.py`](../backend/app/dataset_routes.py), [`backend/app/dataset/consent.py`](../backend/app/dataset/consent.py), [`backend/app/dataset/store.py`](../backend/app/dataset/store.py), and [`backend/app/privacy_audit.py`](../backend/app/privacy_audit.py).
+Last reconciled: **2026-12-05** (Track 3.1 hardened) against [`backend/app/config.py`](../backend/app/config.py), [`backend/app/main.py`](../backend/app/main.py), [`backend/app/routes.py`](../backend/app/routes.py), [`backend/app/dataset_routes.py`](../backend/app/dataset_routes.py), [`backend/app/dataset/file_lock.py`](../backend/app/dataset/file_lock.py), [`backend/app/dataset/consent.py`](../backend/app/dataset/consent.py), [`backend/app/dataset/store.py`](../backend/app/dataset/store.py), and [`backend/app/privacy_audit.py`](../backend/app/privacy_audit.py). See also [`docs/THREAT_MODEL.md`](THREAT_MODEL.md) and [`docs/TRACK_03_1_ADVERSARIAL_PRIVACY_REPORT.md`](TRACK_03_1_ADVERSARIAL_PRIVACY_REPORT.md).
 
 > **Classification Notice:** Captured PNG hand images and extracted `79`-float `manifest.jsonl` landmark vectors are linkable biometric-adjacent data, not anonymous statistics. This codebase enforces technical safeguards and makes no formal regulatory compliance certification claim.
 
@@ -17,34 +17,38 @@ Last reconciled: **2026-12-05** against [`backend/app/main.py`](../backend/app/m
    - Disabled by default (`SIGNARY_ENABLE_DATA_CAPTURE=false`): every dataset, consent, retention, audit, and model-admin endpoint rejects with **HTTP `403` (`dataset_capture_disabled`)** and writes **zero files** inside `SIGNARY_DATA_DIR`.
    - **Operator boundary (`require_operator_access`)**: When `SIGNARY_ENABLE_DATA_CAPTURE=true`:
      - If `SIGNARY_OPERATOR_TOKEN` is set, callers must supply `Authorization: Bearer <token>`, compared via constant-time `hmac.compare_digest`.
-     - If `SIGNARY_OPERATOR_TOKEN` is empty, only unproxied loopback client hosts (`127.0.0.1`, `::1`, `localhost`, `testclient`) are permitted; requests containing `X-Forwarded-For` or `Forwarded` headers are rejected with **HTTP `403` (`operator_auth_required`)**.
+     - If `SIGNARY_OPERATOR_TOKEN` is empty, only unproxied loopback client hosts (`127.0.0.1`, `::1`, `localhost`, `testclient`) are permitted; requests containing `X-Forwarded-For`, `Forwarded`, `X-Real-IP`, `True-Client-IP`, `CF-Connecting-IP`, `X-Forwarded-Host`, or `X-Forwarded-Proto` are rejected with **HTTP `403` (`operator_auth_required`)**.
 
 ---
 
-## 2. Purpose-Bound Consent, Deletion & Retention
+## 2. Purpose-Bound Consent, Concurrency, Deletion & Retention
 
-- **Purpose-Bound Consent (`ConsentLedger`):** Stored lazily at `SIGNARY_DATA_DIR/consent/consent_records.jsonl`. Tracks explicit `consent_granted`, allowed `purpose` (`landmark_training`, `gesture_evaluation`, `temporal_training`), and `consent_version`. Consent for one purpose does not authorize other purposes.
-- **Withdrawal & Collection Blocking:** `POST /api/v1/dataset/consent/withdraw` records withdrawal (globally or per purpose), triggers cascading deletion of existing participant PNGs and manifest rows by default, and blocks subsequent captures (`403 consent_withdrawn`) unless `allow_reconsent=true` is explicitly supplied.
-- **Atomic Deletion:** `DELETE /api/v1/dataset/{dataset_id}/samples/{sample_id}` and `DELETE /api/v1/dataset/subjects/{subject_id}` remove both raw PNG images and derived `manifest.jsonl` landmark entries using thread-locked atomic file replacement (`os.replace`).
-- **Retention Enforcement:** `SIGNARY_DATASET_RETENTION_DAYS` (default `30`) configures `POST /api/v1/dataset/retention/purge` (supports `dry_run` preview and live cleanup). Purges remain explicitly operator-triggered so existing datasets are never silently deleted.
-- **Limitation:** Deleting dataset samples does not unlearn weights inside previously trained `model.pkl` checkpoints or erase external offline backups.
+- **Purpose-Bound Consent (`ConsentLedger`):** Stored lazily at `SIGNARY_DATA_DIR/consent/consent_records.jsonl` under `consent.lock`. Tracks explicit `consent_granted`, allowed `purpose` (`landmark_training`, `gesture_evaluation`, `temporal_training`), and `consent_version`. Consent for one purpose does not authorize other purposes.
+- **TOCTOU-Safe Capture & Withdrawal Blocking (`DatasetStore` + `file_lock.py`):**
+  - Sample captures serialize final consent checking (`check_can_grant_unlocked`), duplicate image/pose checks, atomic `.png.tmp -> .png` write, consent append (`grant_consent_unlocked`), and `fsync`-flushed manifest append inside deterministic cross-process locks (`consent.lock` -> `.dataset.lock`, backed by `msvcrt.locking` on Windows and `fcntl.flock` on POSIX).
+  - Faults during consent or manifest append clean up partial temporary and target PNGs automatically.
+  - `POST /api/v1/dataset/consent/withdraw` records global or per-purpose withdrawal immediately under `consent.lock`, deletes stored PNGs and manifest rows by default, and blocks subsequent captures (`403 consent_withdrawn`) unless `allow_reconsent=true` is explicitly supplied.
+- **Atomic Deletion & Explicit Lifecycle Scope:** `DELETE /api/v1/dataset/{dataset_id}/samples/{sample_id}` and `DELETE /api/v1/dataset/subjects/{subject_id}` remove raw PNG images and rewrite `manifest.jsonl` via `atomic_fsync_write` (`tmp` + `fsync` + `os.replace`) while rejecting symlinks (`ensure_not_symlink`). Responses return explicit `deletion_lifecycle` status clarifying `local_raw_and_manifest: "deleted"` vs `previously_trained_models: "externally_retained_requires_retrain"`.
+- **Retention Enforcement:** `SIGNARY_DATASET_RETENTION_DAYS` (default `30`) configures `POST /api/v1/dataset/retention/purge` (supporting `dry_run` preview and live cleanup). Both ISO-8601 `Z` and non-UTC timezone offsets normalize strictly to UTC before cutoff comparison, while records with unparseable timestamps are kept safely and reported in `malformed_timestamp_count` / `malformed_samples`.
+- **Dataset Studio Governance UI (`frontend/src/pages/DatasetStudio.tsx`):** Exposes operator-only controls for consent status inspection, two-step confirmed withdrawal/deletion and sample deletion, dry-run/live retention checks, and audit hash/HMAC verification.
 
 ---
 
-## 3. Tamper-Evident Security Audit Logging & Key Management
+## 3. Tamper-Evident Audit Logging & Key Rotation
 
-- **Sanitized Append-Only Audit Log (`SecurityAuditLog`):** Written lazily to `SIGNARY_DATA_DIR/audit/security_audit.jsonl` (POSIX `0o600` mode when applicable). Automatically redacts secrets, bearer tokens, raw images, and landmark sequences via `FORBIDDEN_AUDIT_KEYS`.
-- **Integrity Layers:**
-  - Always computes sequential SHA-256 hash chaining (`prev_hash` -> `entry_hash`).
-  - When `SIGNARY_AUDIT_HMAC_KEY` is configured via runtime environment/secret manager, also attaches keyed `HMAC-SHA256` (`entry_hmac`) and a truncated key fingerprint (`key_id`) verified by `GET /api/v1/audit/events`.
-- **Key Management & Residual Limits:** `SIGNARY_AUDIT_HMAC_KEY` and `SIGNARY_OPERATOR_TOKEN` must reside only in environment secrets—never inside `SIGNARY_DATA_DIR` or Git. Even with keyed HMAC, a privileged host adversary able to read host runtime secrets and rewrite local disks could forge logs; external append-only WORM / SIEM forwarding is required for strong multi-party non-repudiation.
+- **Sanitized Append-Only Audit Log (`SecurityAuditLog`):** Serialized via `audit.lock` (`interprocess_file_lock` + `fsync`) at `SIGNARY_DATA_DIR/audit/security_audit.jsonl` (POSIX `0o600` when supported). Redacts secrets, bearer tokens, raw images, and landmark arrays via `FORBIDDEN_AUDIT_KEYS`.
+- **Fail-Closed Verification & Schema Strictness:**
+  - Sequential SHA-256 hash chaining (`prev_hash` -> `entry_hash`). Corrupt/truncated trailing records raise `AuditIntegrityError` rather than resetting `prev_hash` to `"0"*64`.
+  - `verify_chain()` rejects unexpected/injected JSON keys (`_RECORD_KEYS`), duplicate `event_id` replays, broken hash links, missing signatures, and HMAC mismatches.
+- **Key Rotation (`SIGNARY_AUDIT_HMAC_KEY` + `SIGNARY_AUDIT_HMAC_PREVIOUS_KEYS`):** Each keyed entry records an 8-character SHA-256 `key_id`. Rotating the active signing key while keeping comma-separated prior keys in `SIGNARY_AUDIT_HMAC_PREVIOUS_KEYS` allows continuous verification of historical and newly written entries without invalidating prior audit logs.
+- **Key Management & Residual Limits:** Environment secrets must never live inside `SIGNARY_DATA_DIR` or Git. Even with keyed HMAC, a privileged host adversary with read access to runtime environment variables and local disks can forge logs; forward audit records off-host to WORM / SIEM storage for strong non-repudiation.
 
 ---
 
 ## 4. Input Validation, HTTP Headers & Known Residuals
 
-- **Resource bounds:** `SIGNARY_MAX_UPLOAD_BYTES` (`8 MiB`), `SIGNARY_MAX_BASE64_CHARS` (`12,582,912`), `SIGNARY_MAX_IMAGE_PIXELS` (`24,000,000`), `ConfigDict(extra="forbid")` schemas, `validate_safe_identifier`, and `.resolve().is_relative_to(...)` path confinement.
-- **HTTP Headers actually emitted by `backend/app/main.py`:**
+- **Resource & Identifier Bounds:** `SIGNARY_MAX_UPLOAD_BYTES` (`8 MiB`), `SIGNARY_MAX_BASE64_CHARS` (`12,582,912`), `SIGNARY_MAX_IMAGE_PIXELS` (`24,000,000`), `ConfigDict(extra="forbid")` schemas, strict ASCII `\A[a-zA-Z0-9_-]{1,64}\Z` identifiers (`validate_safe_identifier`, `validate_consent_identifier`), Windows reserved device name blocking (`CON`, `NUL`, `PRN`, `AUX`, `COM1`-`9`, `LPT1`-`9`), symlink refusal, and `.resolve().is_relative_to(...)` path confinement.
+- **HTTP Headers emitted by `backend/app/main.py`:**
   - `X-Request-Id`
   - `X-Response-Time-Ms`
   - `X-Content-Type-Options: nosniff`

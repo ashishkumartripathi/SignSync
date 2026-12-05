@@ -16,13 +16,32 @@ import hashlib
 import hmac
 import json
 import os
-import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .dataset.file_lock import append_fsync_line, ensure_not_symlink, interprocess_file_lock
 from .logging_setup import current_request_id
+
+_BODY_KEYS = frozenset(
+    {
+        "event_id",
+        "ts",
+        "request_id",
+        "event_type",
+        "outcome",
+        "actor",
+        "client_host",
+        "details",
+        "prev_hash",
+    }
+)
+_RECORD_KEYS = _BODY_KEYS | {"entry_hash", "hmac_mode", "key_id", "entry_hmac"}
+
+
+class AuditIntegrityError(RuntimeError):
+    """Raised when the local audit log has corrupted or truncated trailing state."""
 
 FORBIDDEN_AUDIT_KEYS = frozenset(
     {
@@ -67,13 +86,40 @@ def _sanitize_details(details: dict[str, Any] | None) -> dict[str, Any]:
 
 
 class SecurityAuditLog:
-    """Thread-safe sanitized JSONL security audit writer stored lazily under data_dir/audit."""
+    """Process- and thread-safe sanitized JSONL audit writer with HMAC keyring support."""
 
-    def __init__(self, data_dir: Path, hmac_key: str = "") -> None:
+    def __init__(
+        self,
+        data_dir: Path,
+        hmac_key: str = "",
+        previous_hmac_keys: tuple[str, ...] = (),
+    ) -> None:
         self.audit_dir = (Path(data_dir) / "audit").resolve()
         self.log_path = self.audit_dir / "security_audit.jsonl"
+        self.lock_path = self.audit_dir / "audit.lock"
         self._hmac_key = (hmac_key or "").strip().encode("utf-8")
-        self._lock = threading.Lock()
+        self._keyring: dict[str, bytes] = self._build_keyring(
+            hmac_key, previous_hmac_keys
+        )
+
+    @staticmethod
+    def _key_id(secret: bytes) -> str:
+        return hashlib.sha256(secret).hexdigest()[:8]
+
+    @classmethod
+    def _build_keyring(
+        cls,
+        primary_key: str | None,
+        previous_keys: tuple[str, ...] | list[str] | None,
+    ) -> dict[str, bytes]:
+        ring: dict[str, bytes] = {}
+        for candidate in [primary_key or "", *(previous_keys or ())]:
+            cleaned = candidate.strip()
+            if not cleaned:
+                continue
+            secret = cleaned.encode("utf-8")
+            ring[cls._key_id(secret)] = secret
+        return ring
 
     @property
     def hmac_enabled(self) -> bool:
@@ -83,7 +129,11 @@ class SecurityAuditLog:
     def hmac_key_id(self) -> str | None:
         if not self._hmac_key:
             return None
-        return hashlib.sha256(self._hmac_key).hexdigest()[:8]
+        return self._key_id(self._hmac_key)
+
+    @property
+    def configured_key_ids(self) -> list[str]:
+        return sorted(self._keyring.keys())
 
     def _compute_hmac(self, entry_hash: str, key: bytes | None = None) -> str | None:
         secret = key if key is not None else self._hmac_key
@@ -92,6 +142,8 @@ class SecurityAuditLog:
         return hmac.new(secret, entry_hash.encode("ascii"), hashlib.sha256).hexdigest()
 
     def _last_hash(self) -> str:
+        ensure_not_symlink(self.audit_dir)
+        ensure_not_symlink(self.log_path)
         if not self.log_path.exists():
             return "0" * 64
         last_line = ""
@@ -104,9 +156,16 @@ class SecurityAuditLog:
             return "0" * 64
         try:
             rec = json.loads(last_line)
-            return str(rec.get("entry_hash") or ("0" * 64))
-        except json.JSONDecodeError:
-            return "0" * 64
+        except json.JSONDecodeError as exc:
+            raise AuditIntegrityError(
+                "Audit log trailing line is corrupt or truncated; refusing to reset chain."
+            ) from exc
+        if not isinstance(rec, dict):
+            raise AuditIntegrityError("Audit log trailing record is not a JSON object.")
+        entry_hash = rec.get("entry_hash")
+        if not isinstance(entry_hash, str) or len(entry_hash) != 64:
+            raise AuditIntegrityError("Audit log trailing record is missing a valid entry_hash.")
+        return entry_hash
 
     def record(
         self,
@@ -118,7 +177,8 @@ class SecurityAuditLog:
         details: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         safe_details = _sanitize_details(details)
-        with self._lock:
+        with interprocess_file_lock(self.lock_path):
+            ensure_not_symlink(self.audit_dir)
             self.audit_dir.mkdir(parents=True, exist_ok=True)
             prev_hash = self._last_hash()
             body = {
@@ -142,8 +202,7 @@ class SecurityAuditLog:
                 "key_id": self.hmac_key_id,
                 "entry_hmac": entry_hmac,
             }
-            with open(self.log_path, "a", encoding="utf-8") as f:
-                f.write(json.dumps(entry) + "\n")
+            append_fsync_line(self.log_path, json.dumps(entry) + "\n")
             if os.name != "nt":
                 try:
                     os.chmod(self.log_path, 0o600)
@@ -152,37 +211,73 @@ class SecurityAuditLog:
             return entry
 
     def read_events(self, *, limit: int = 100) -> list[dict[str, Any]]:
-        with self._lock:
+        with interprocess_file_lock(self.lock_path):
+            ensure_not_symlink(self.audit_dir)
+            ensure_not_symlink(self.log_path)
             if not self.log_path.exists():
                 return []
             rows: list[dict[str, Any]] = []
             with open(self.log_path, "r", encoding="utf-8") as f:
-                for line in f:
+                for idx, line in enumerate(f, start=1):
                     stripped = line.strip()
-                    if stripped:
+                    if not stripped:
+                        continue
+                    try:
                         rows.append(json.loads(stripped))
+                    except json.JSONDecodeError:
+                        rows.append(
+                            {
+                                "event_id": f"corrupt_line_{idx}",
+                                "ts": None,
+                                "event_type": "audit_integrity_error",
+                                "outcome": "corrupt_json",
+                                "actor": "system",
+                                "details": {"line": idx},
+                            }
+                        )
             return rows[-max(1, limit) :][::-1]
 
     def verify_chain(
         self,
         *,
         hmac_key: str | None = None,
+        previous_hmac_keys: tuple[str, ...] | list[str] | None = None,
         require_hmac: bool = False,
     ) -> dict[str, Any]:
-        """Verify SHA-256 hash chaining and (when keyed/required) HMAC-SHA256 signatures."""
-        secret = (hmac_key.strip().encode("utf-8") if hmac_key is not None else self._hmac_key)
-        with self._lock:
+        """Verify SHA-256 hash chaining, schema integrity, and keyring HMAC signatures."""
+        if hmac_key is not None:
+            keyring = self._build_keyring(hmac_key, previous_hmac_keys)
+            has_keys = bool(keyring)
+        else:
+            keyring = self._build_keyring(
+                self._hmac_key.decode("utf-8") if self._hmac_key else "",
+                previous_hmac_keys,
+            )
+            if not previous_hmac_keys:
+                keyring = dict(self._keyring)
+            else:
+                keyring.update(self._keyring)
+            has_keys = bool(keyring)
+
+        hmac_mode_label = "hmac-sha256" if has_keys else "unkeyed-sha256"
+
+        with interprocess_file_lock(self.lock_path):
+            ensure_not_symlink(self.audit_dir)
+            ensure_not_symlink(self.log_path)
             if not self.log_path.exists():
                 return {
                     "chain_intact": True,
-                    "hmac_verified": True if (secret and require_hmac) else (False if require_hmac else None),
-                    "hmac_mode": "hmac-sha256" if secret else "unkeyed-sha256",
+                    "hmac_verified": True if (has_keys and require_hmac) else (False if require_hmac else None),
+                    "hmac_mode": hmac_mode_label,
                     "total_events": 0,
+                    "key_ids_seen": [],
                     "error": None,
                 }
             expected_prev = "0" * 64
             count = 0
             hmac_checked = 0
+            seen_event_ids: set[str] = set()
+            key_ids_seen: set[str] = set()
             with open(self.log_path, "r", encoding="utf-8") as f:
                 for idx, line in enumerate(f, start=1):
                     stripped = line.strip()
@@ -193,33 +288,43 @@ class SecurityAuditLog:
                     except json.JSONDecodeError:
                         return {
                             "chain_intact": False,
-                            "hmac_verified": False if (secret or require_hmac) else None,
-                            "hmac_mode": "hmac-sha256" if secret else "unkeyed-sha256",
+                            "hmac_verified": False if (has_keys or require_hmac) else None,
+                            "hmac_mode": hmac_mode_label,
                             "total_events": count,
+                            "key_ids_seen": sorted(key_ids_seen),
                             "error": f"line_{idx}:corrupt_json",
                         }
+                    if not isinstance(rec, dict) or set(rec.keys()) != _RECORD_KEYS:
+                        return {
+                            "chain_intact": False,
+                            "hmac_verified": False if (has_keys or require_hmac) else None,
+                            "hmac_mode": hmac_mode_label,
+                            "total_events": count,
+                            "key_ids_seen": sorted(key_ids_seen),
+                            "error": f"line_{idx}:unexpected_schema_keys",
+                        }
+                    ev_id = str(rec.get("event_id") or "")
+                    if not ev_id or ev_id in seen_event_ids:
+                        return {
+                            "chain_intact": False,
+                            "hmac_verified": False if (has_keys or require_hmac) else None,
+                            "hmac_mode": hmac_mode_label,
+                            "total_events": count,
+                            "key_ids_seen": sorted(key_ids_seen),
+                            "error": f"line_{idx}:duplicate_event_id",
+                        }
+                    seen_event_ids.add(ev_id)
+
                     if rec.get("prev_hash") != expected_prev:
                         return {
                             "chain_intact": False,
-                            "hmac_verified": False if (secret or require_hmac) else None,
-                            "hmac_mode": "hmac-sha256" if secret else "unkeyed-sha256",
+                            "hmac_verified": False if (has_keys or require_hmac) else None,
+                            "hmac_mode": hmac_mode_label,
                             "total_events": count,
+                            "key_ids_seen": sorted(key_ids_seen),
                             "error": f"line_{idx}:prev_hash_mismatch",
                         }
-                    body = {
-                        k: rec.get(k)
-                        for k in (
-                            "event_id",
-                            "ts",
-                            "request_id",
-                            "event_type",
-                            "outcome",
-                            "actor",
-                            "client_host",
-                            "details",
-                            "prev_hash",
-                        )
-                    }
+                    body = {k: rec.get(k) for k in _BODY_KEYS}
                     canonical = json.dumps(body, sort_keys=True, separators=(",", ":"))
                     recomputed = hashlib.sha256(
                         (expected_prev + canonical).encode("utf-8")
@@ -227,21 +332,46 @@ class SecurityAuditLog:
                     if rec.get("entry_hash") != recomputed:
                         return {
                             "chain_intact": False,
-                            "hmac_verified": False if (secret or require_hmac) else None,
-                            "hmac_mode": "hmac-sha256" if secret else "unkeyed-sha256",
+                            "hmac_verified": False if (has_keys or require_hmac) else None,
+                            "hmac_mode": hmac_mode_label,
                             "total_events": count,
+                            "key_ids_seen": sorted(key_ids_seen),
                             "error": f"line_{idx}:entry_hash_mismatch",
                         }
 
                     rec_hmac = rec.get("entry_hmac")
-                    if secret:
-                        expected_hmac = self._compute_hmac(recomputed, key=secret)
-                        if not rec_hmac or not hmac.compare_digest(str(rec_hmac), str(expected_hmac)):
+                    rec_kid = rec.get("key_id")
+                    if rec_kid:
+                        key_ids_seen.add(str(rec_kid))
+
+                    if has_keys:
+                        if not rec_hmac:
                             return {
                                 "chain_intact": True,
                                 "hmac_verified": False,
                                 "hmac_mode": "hmac-sha256",
                                 "total_events": count,
+                                "key_ids_seen": sorted(key_ids_seen),
+                                "error": f"line_{idx}:hmac_missing",
+                            }
+                        matched_key = keyring.get(str(rec_kid or ""))
+                        if matched_key is None:
+                            return {
+                                "chain_intact": True,
+                                "hmac_verified": False,
+                                "hmac_mode": "hmac-sha256",
+                                "total_events": count,
+                                "key_ids_seen": sorted(key_ids_seen),
+                                "error": f"line_{idx}:hmac_mismatch_unknown_key_id",
+                            }
+                        expected_hmac = self._compute_hmac(recomputed, key=matched_key)
+                        if not hmac.compare_digest(str(rec_hmac), str(expected_hmac)):
+                            return {
+                                "chain_intact": True,
+                                "hmac_verified": False,
+                                "hmac_mode": "hmac-sha256",
+                                "total_events": count,
+                                "key_ids_seen": sorted(key_ids_seen),
                                 "error": f"line_{idx}:hmac_mismatch",
                             }
                         hmac_checked += 1
@@ -251,6 +381,7 @@ class SecurityAuditLog:
                             "hmac_verified": False,
                             "hmac_mode": "unkeyed-sha256",
                             "total_events": count,
+                            "key_ids_seen": sorted(key_ids_seen),
                             "error": "hmac_key_required_for_verification",
                         }
 
@@ -259,8 +390,9 @@ class SecurityAuditLog:
 
             return {
                 "chain_intact": True,
-                "hmac_verified": True if secret and hmac_checked == count else (None if not require_hmac else True),
-                "hmac_mode": "hmac-sha256" if secret else "unkeyed-sha256",
+                "hmac_verified": True if has_keys and hmac_checked == count else (None if not require_hmac else True),
+                "hmac_mode": hmac_mode_label,
                 "total_events": count,
+                "key_ids_seen": sorted(key_ids_seen),
                 "error": None,
             }

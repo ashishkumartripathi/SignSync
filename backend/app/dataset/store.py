@@ -19,9 +19,39 @@ from PIL import Image
 from ..config import Settings
 from ..vision.hand_detector import HandDetector
 from ..vision.landmark_features import LandmarkValidationError, extract_landmark_features
-from .consent import ConsentError, ConsentLedger
+from .consent import (
+    ConsentError,
+    ConsentLedger,
+    validate_consent_purpose,
+    validate_consent_version,
+)
+from .file_lock import (
+    append_fsync_line,
+    atomic_fsync_write,
+    ensure_not_symlink,
+    interprocess_file_lock,
+)
 
-SAFE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
+SAFE_ID_RE = re.compile(r"\A[a-zA-Z0-9_-]{1,64}\Z")
+_WINDOWS_RESERVED_NAMES = frozenset(
+    {
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        *(f"COM{i}" for i in range(1, 10)),
+        *(f"LPT{i}" for i in range(1, 10)),
+    }
+)
+
+
+def _deletion_lifecycle_summary(*, deleted: bool = True) -> dict[str, str]:
+    return {
+        "status": "completed" if deleted else "no_matching_records",
+        "local_raw_and_manifest": "deleted" if deleted else "none_present",
+        "previously_trained_models": "externally_retained_requires_retrain",
+        "external_backups": "unmanaged_out_of_band",
+    }
 
 
 class DatasetError(ValueError):
@@ -35,13 +65,24 @@ class DatasetError(ValueError):
 
 
 def validate_safe_identifier(value: str, field_name: str) -> str:
-    if not isinstance(value, str) or not SAFE_ID_RE.match(value):
+    if (
+        not isinstance(value, str)
+        or not SAFE_ID_RE.fullmatch(value)
+        or value.upper() in _WINDOWS_RESERVED_NAMES
+    ):
         raise DatasetError(
             "invalid_identifier",
-            f"'{field_name}' must match [a-zA-Z0-9_-] (1..64 chars).",
+            f"'{field_name}' must match ASCII [a-zA-Z0-9_-] (1..64 chars).",
             400,
         )
     return value
+
+
+def _safe_path(path: Path) -> None:
+    try:
+        ensure_not_symlink(path)
+    except ValueError as exc:
+        raise DatasetError("invalid_path", str(exc), 400) from exc
 
 
 class DatasetStore:
@@ -50,47 +91,50 @@ class DatasetStore:
     def __init__(self, settings: Settings, hand_detector: HandDetector) -> None:
         self.settings = settings
         self.raw_root = (settings.data_dir / "raw").resolve()
+        self.raw_lock_path = self.raw_root / ".dataset.lock"
         self.hand_detector = hand_detector
         self.consent = ConsentLedger(settings.data_dir)
         self._lock = threading.Lock()
 
     def _dataset_dir(self, dataset_id: str) -> Path:
         safe_id = validate_safe_identifier(dataset_id, "dataset_id")
-        target = (self.raw_root / safe_id).resolve()
+        candidate = self.raw_root / safe_id
+        _safe_path(candidate)
+        target = candidate.resolve()
         if not target.is_relative_to(self.raw_root):
             raise DatasetError("invalid_path", "Path traversal rejected.", 400)
         return target
 
     def _manifest_path(self, dataset_id: str) -> Path:
-        return self._dataset_dir(dataset_id) / "manifest.jsonl"
+        manifest = self._dataset_dir(dataset_id) / "manifest.jsonl"
+        _safe_path(manifest)
+        return manifest
 
-    def list_datasets(self) -> list[dict[str, Any]]:
-        results: list[dict[str, Any]] = []
+    def _safe_dataset_ids(self) -> list[str]:
+        _safe_path(self.raw_root)
         if not self.raw_root.exists():
-            return results
+            return []
+        ids: list[str] = []
         for child in sorted(self.raw_root.iterdir()):
-            if child.is_dir() and SAFE_ID_RE.match(child.name):
-                results.append(self.get_dataset_summary(child.name))
-        return results
+            if (
+                not child.is_symlink()
+                and child.is_dir()
+                and SAFE_ID_RE.fullmatch(child.name)
+                and child.name.upper() not in _WINDOWS_RESERVED_NAMES
+            ):
+                ids.append(child.name)
+        return ids
 
-    def get_dataset_summary(self, dataset_id: str) -> dict[str, Any]:
+    def _get_dataset_summary_unlocked(self, dataset_id: str) -> dict[str, Any]:
         ds_dir = self._dataset_dir(dataset_id)
         manifest = self._manifest_path(dataset_id)
         class_counts: dict[str, int] = {}
         subjects: set[str] = set()
-        samples: list[dict[str, Any]] = []
-
-        if manifest.exists():
-            with open(manifest, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    rec = json.loads(line)
-                    lbl = rec["label"]
-                    class_counts[lbl] = class_counts.get(lbl, 0) + 1
-                    subjects.add(rec.get("subject_id", "default"))
-                    samples.append(rec)
+        samples = self._load_feature_records_unlocked(dataset_id)
+        for rec in samples:
+            lbl = rec["label"]
+            class_counts[lbl] = class_counts.get(lbl, 0) + 1
+            subjects.add(rec.get("subject_id", "default"))
 
         return {
             "dataset_id": dataset_id,
@@ -109,6 +153,14 @@ class DatasetStore:
                 for s in samples[-12:][::-1]
             ],
         }
+
+    def list_datasets(self) -> list[dict[str, Any]]:
+        with interprocess_file_lock(self.raw_lock_path):
+            return [self._get_dataset_summary_unlocked(ds_id) for ds_id in self._safe_dataset_ids()]
+
+    def get_dataset_summary(self, dataset_id: str) -> dict[str, Any]:
+        with interprocess_file_lock(self.raw_lock_path):
+            return self._get_dataset_summary_unlocked(dataset_id)
 
     def add_sample(
         self,
@@ -142,11 +194,16 @@ class DatasetStore:
         safe_lighting = validate_safe_identifier(lighting, "lighting") if lighting else None
         safe_background = validate_safe_identifier(background, "background") if background else None
         safe_distance = validate_safe_identifier(distance_tag, "distance_tag") if distance_tag else None
+        try:
+            clean_purpose = validate_consent_purpose(consent_purpose)
+            clean_version = validate_consent_version(consent_version)
+        except ConsentError as exc:
+            raise DatasetError(exc.code, exc.message, exc.status_code) from exc
 
-        # Pre-check consent withdrawal before running detection or creating directories
+        # Pre-check consent withdrawal before running detection or encoding PNG
         status_now = self.consent.get_subject_status(safe_subject, dataset_id=safe_dataset)
         purpose_blocked = status_now["global_withdrawn"] or (
-            consent_purpose in status_now["withdrawn_purposes"]
+            clean_purpose in status_now["withdrawn_purposes"]
         )
         if purpose_blocked and not allow_reconsent:
             raise DatasetError(
@@ -187,11 +244,6 @@ class DatasetStore:
                 422,
             )
 
-        self.raw_root.mkdir(parents=True, exist_ok=True)
-        ds_dir = self._dataset_dir(safe_dataset)
-        label_dir = ds_dir / safe_label
-        label_dir.mkdir(parents=True, exist_ok=True)
-
         buf = io.BytesIO()
         Image.fromarray(rgb, mode="RGB").save(buf, format="PNG")
         png_bytes = buf.getvalue()
@@ -199,15 +251,35 @@ class DatasetStore:
 
         feature_vec = feats.feature_vector.tolist()
         canonical_flat = feats.canonical_coords.reshape(-1)
+        sample_id = f"{safe_label}_{uuid.uuid4().hex[:12]}"
+        img_rel = Path(safe_label) / f"{sample_id}.png"
 
-        manifest_path = self._manifest_path(safe_dataset)
-        if not allow_duplicates and manifest_path.exists():
-            with open(manifest_path, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    rec = json.loads(line)
+        # Serialize consent re-check, duplicate check, PNG creation, consent grant,
+        # and manifest append across threads and processes (lock order: consent -> raw).
+        with self.consent.lock(), interprocess_file_lock(self.raw_lock_path):
+            try:
+                self.consent.check_can_grant_unlocked(
+                    subject_id=safe_subject,
+                    purpose=clean_purpose,
+                    consent_version=clean_version,
+                    dataset_id=safe_dataset,
+                    consent_granted=consent_granted,
+                    allow_reconsent=allow_reconsent,
+                )
+            except ConsentError as exc:
+                raise DatasetError(exc.code, exc.message, exc.status_code) from exc
+
+            _safe_path(self.raw_root)
+            self.raw_root.mkdir(parents=True, exist_ok=True)
+            ds_dir = self._dataset_dir(safe_dataset)
+            ds_dir.mkdir(parents=True, exist_ok=True)
+            label_dir = ds_dir / safe_label
+            _safe_path(label_dir)
+            label_dir.mkdir(parents=True, exist_ok=True)
+
+            manifest_path = self._manifest_path(safe_dataset)
+            if not allow_duplicates and manifest_path.exists():
+                for rec in self._load_feature_records_unlocked(safe_dataset):
                     if rec.get("image_sha256") == image_sha256:
                         raise DatasetError(
                             "duplicate_image",
@@ -226,52 +298,59 @@ class DatasetStore:
                                 409,
                             )
 
-        sample_id = f"{safe_label}_{uuid.uuid4().hex[:12]}"
-        img_rel = Path(safe_label) / f"{sample_id}.png"
-        img_abs = (ds_dir / img_rel).resolve()
-        if not img_abs.is_relative_to(ds_dir):
-            raise DatasetError("invalid_path", "Path safety check failed.", 400)
+            img_candidate = ds_dir / img_rel
+            _safe_path(img_candidate)
+            img_abs = img_candidate.resolve()
+            if not img_abs.is_relative_to(ds_dir):
+                raise DatasetError("invalid_path", "Path safety check failed.", 400)
 
-        try:
-            consent_ev = self.consent.verify_and_record_capture_consent(
-                subject_id=safe_subject,
-                dataset_id=safe_dataset,
-                consent_granted=consent_granted,
-                purpose=consent_purpose,
-                consent_version=consent_version,
-                allow_reconsent=allow_reconsent,
-            )
-        except ConsentError as exc:
-            raise DatasetError(exc.code, exc.message, exc.status_code) from exc
+            tmp_img = img_abs.with_suffix(".png.tmp")
+            try:
+                with open(tmp_img, "wb") as f:
+                    f.write(png_bytes)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp_img, img_abs)
 
-        with open(img_abs, "wb") as f:
-            f.write(png_bytes)
+                try:
+                    consent_ev = self.consent.grant_consent_unlocked(
+                        subject_id=safe_subject,
+                        dataset_id=safe_dataset,
+                        consent_granted=consent_granted,
+                        purpose=clean_purpose,
+                        consent_version=clean_version,
+                        allow_reconsent=allow_reconsent,
+                    )
+                except ConsentError as exc:
+                    raise DatasetError(exc.code, exc.message, exc.status_code) from exc
 
-        record = {
-            "sample_id": sample_id,
-            "dataset_id": safe_dataset,
-            "label": safe_label,
-            "subject_id": safe_subject,
-            "session_id": safe_session,
-            "handedness": feats.handedness,
-            "consent_granted": True,
-            "consent_id": consent_ev["consent_id"],
-            "consent_purpose": consent_ev["purpose"],
-            "consent_version": consent_ev["consent_version"],
-            "image_path": str(img_rel).replace("\\", "/"),
-            "image_sha256": image_sha256,
-            "width": int(width),
-            "height": int(height),
-            "aspect_ratio": round(aspect_ratio, 6),
-            "lighting": safe_lighting,
-            "background": safe_background,
-            "distance_tag": safe_distance,
-            "feature_vector": [round(float(v), 6) for v in feature_vec],
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        }
-
-        with self._lock, open(manifest_path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(record) + "\n")
+                record = {
+                    "sample_id": sample_id,
+                    "dataset_id": safe_dataset,
+                    "label": safe_label,
+                    "subject_id": safe_subject,
+                    "session_id": safe_session,
+                    "handedness": feats.handedness,
+                    "consent_granted": True,
+                    "consent_id": consent_ev["consent_id"],
+                    "consent_purpose": consent_ev["purpose"],
+                    "consent_version": consent_ev["consent_version"],
+                    "image_path": str(img_rel).replace("\\", "/"),
+                    "image_sha256": image_sha256,
+                    "width": int(width),
+                    "height": int(height),
+                    "aspect_ratio": round(aspect_ratio, 6),
+                    "lighting": safe_lighting,
+                    "background": safe_background,
+                    "distance_tag": safe_distance,
+                    "feature_vector": [round(float(v), 6) for v in feature_vec],
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                }
+                append_fsync_line(manifest_path, json.dumps(record) + "\n")
+            except Exception:
+                tmp_img.unlink(missing_ok=True)
+                img_abs.unlink(missing_ok=True)
+                raise
 
         return {
             "sample_id": sample_id,
@@ -285,16 +364,16 @@ class DatasetStore:
         }
 
     def _rewrite_manifest_atomic(self, manifest_path: Path, records: list[dict[str, Any]]) -> None:
-        tmp_path = manifest_path.with_suffix(".jsonl.tmp")
-        with open(tmp_path, "w", encoding="utf-8") as f:
-            for rec in records:
-                f.write(json.dumps(rec) + "\n")
-        os.replace(tmp_path, manifest_path)
+        payload = "".join(json.dumps(rec) + "\n" for rec in records)
+        atomic_fsync_write(manifest_path, payload)
 
     def _remove_image_if_safe(self, ds_dir: Path, rel_path: str | None) -> bool:
         if not rel_path:
             return False
-        candidate = (ds_dir / rel_path).resolve()
+        raw_candidate = ds_dir / rel_path
+        if raw_candidate.is_symlink():
+            raise DatasetError("invalid_path", "Symlink image path rejected during deletion.", 400)
+        candidate = raw_candidate.resolve()
         if not candidate.is_relative_to(ds_dir):
             raise DatasetError("invalid_path", "Unsafe image path rejected during deletion.", 400)
         if candidate.is_file():
@@ -306,14 +385,14 @@ class DatasetStore:
         """Atomically remove one sample's derived manifest record and raw PNG image."""
         safe_ds = validate_safe_identifier(dataset_id, "dataset_id")
         safe_sample = validate_safe_identifier(sample_id, "sample_id")
-        ds_dir = self._dataset_dir(safe_ds)
-        manifest_path = self._manifest_path(safe_ds)
 
-        if not manifest_path.exists():
-            raise DatasetError("dataset_not_found", f"Dataset '{safe_ds}' not found.", 404)
+        with interprocess_file_lock(self.raw_lock_path):
+            ds_dir = self._dataset_dir(safe_ds)
+            manifest_path = self._manifest_path(safe_ds)
+            if not manifest_path.exists():
+                raise DatasetError("dataset_not_found", f"Dataset '{safe_ds}' not found.", 404)
 
-        with self._lock:
-            records = self.load_feature_records(safe_ds)
+            records = self._load_feature_records_unlocked(safe_ds)
             kept = [r for r in records if r.get("sample_id") != safe_sample]
             removed = [r for r in records if r.get("sample_id") == safe_sample]
             if not removed:
@@ -331,6 +410,7 @@ class DatasetStore:
             "deleted_samples": len(removed),
             "deleted_images": images_deleted,
             "remaining_samples": len(kept),
+            "deletion_lifecycle": _deletion_lifecycle_summary(deleted=True),
         }
 
     def delete_subject_data(
@@ -341,24 +421,20 @@ class DatasetStore:
     ) -> dict[str, Any]:
         """Delete all stored images and derived landmark manifest rows for ``subject_id``."""
         safe_subject = validate_safe_identifier(subject_id, "subject_id")
-        if dataset_id is not None:
-            targets = [validate_safe_identifier(dataset_id, "dataset_id")]
-        elif self.raw_root.exists():
-            targets = [p.name for p in sorted(self.raw_root.iterdir()) if p.is_dir() and SAFE_ID_RE.match(p.name)]
-        else:
-            targets = []
+        explicit_ds = validate_safe_identifier(dataset_id, "dataset_id") if dataset_id is not None else None
 
         total_samples = 0
         total_images = 0
         updated_datasets: list[str] = []
 
-        with self._lock:
+        with interprocess_file_lock(self.raw_lock_path):
+            targets = [explicit_ds] if explicit_ds is not None else self._safe_dataset_ids()
             for ds_id in targets:
                 ds_dir = self._dataset_dir(ds_id)
                 manifest_path = self._manifest_path(ds_id)
                 if not manifest_path.exists():
                     continue
-                records = self.load_feature_records(ds_id)
+                records = self._load_feature_records_unlocked(ds_id)
                 kept = [r for r in records if r.get("subject_id") != safe_subject]
                 removed = [r for r in records if r.get("subject_id") == safe_subject]
                 if not removed:
@@ -375,7 +451,20 @@ class DatasetStore:
             "deleted_samples": total_samples,
             "deleted_images": total_images,
             "datasets_updated": updated_datasets,
+            "deletion_lifecycle": _deletion_lifecycle_summary(deleted=total_samples > 0),
         }
+
+    @staticmethod
+    def _parse_utc_timestamp(raw_ts: Any) -> datetime:
+        if not isinstance(raw_ts, str) or not raw_ts.strip():
+            raise ValueError("Missing or empty timestamp.")
+        normalized = raw_ts.strip()
+        if normalized.endswith("Z"):
+            normalized = normalized[:-1] + "+00:00"
+        parsed = datetime.fromisoformat(normalized)
+        if parsed.tzinfo is None:
+            return parsed.replace(tzinfo=timezone.utc)
+        return parsed.astimezone(timezone.utc)
 
     def purge_expired_samples(
         self,
@@ -389,35 +478,42 @@ class DatasetStore:
         days = self.settings.dataset_retention_days if retention_days is None else retention_days
         if days < 1:
             raise DatasetError("invalid_retention_days", "retention_days must be >= 1.", 400)
-        cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=days)
-
-        if dataset_id is not None:
-            targets = [validate_safe_identifier(dataset_id, "dataset_id")]
-        elif self.raw_root.exists():
-            targets = [p.name for p in sorted(self.raw_root.iterdir()) if p.is_dir() and SAFE_ID_RE.match(p.name)]
+        ref_now = now or datetime.now(timezone.utc)
+        if ref_now.tzinfo is None:
+            ref_now = ref_now.replace(tzinfo=timezone.utc)
         else:
-            targets = []
+            ref_now = ref_now.astimezone(timezone.utc)
+        cutoff = ref_now - timedelta(days=days)
+
+        explicit_ds = validate_safe_identifier(dataset_id, "dataset_id") if dataset_id is not None else None
 
         expired_samples = 0
         deleted_images = 0
         affected_datasets: list[str] = []
+        malformed_samples: list[dict[str, Any]] = []
 
-        with self._lock:
+        with interprocess_file_lock(self.raw_lock_path):
+            targets = [explicit_ds] if explicit_ds is not None else self._safe_dataset_ids()
             for ds_id in targets:
                 ds_dir = self._dataset_dir(ds_id)
                 manifest_path = self._manifest_path(ds_id)
                 if not manifest_path.exists():
                     continue
-                records = self.load_feature_records(ds_id)
+                records = self._load_feature_records_unlocked(ds_id)
                 kept: list[dict[str, Any]] = []
                 expired: list[dict[str, Any]] = []
                 for rec in records:
                     ts_raw = rec.get("created_at")
                     try:
-                        created = datetime.fromisoformat(str(ts_raw))
-                        if created.tzinfo is None:
-                            created = created.replace(tzinfo=timezone.utc)
+                        created = self._parse_utc_timestamp(ts_raw)
                     except Exception:
+                        malformed_samples.append(
+                            {
+                                "dataset_id": ds_id,
+                                "sample_id": rec.get("sample_id"),
+                                "raw_created_at": str(ts_raw),
+                            }
+                        )
                         kept.append(rec)
                         continue
                     if created < cutoff:
@@ -442,9 +538,11 @@ class DatasetStore:
             "deleted_samples": 0 if dry_run else expired_samples,
             "deleted_images": 0 if dry_run else deleted_images,
             "datasets_affected": affected_datasets,
+            "malformed_timestamp_count": len(malformed_samples),
+            "malformed_samples": malformed_samples[:50],
         }
 
-    def load_feature_records(self, dataset_id: str) -> list[dict[str, Any]]:
+    def _load_feature_records_unlocked(self, dataset_id: str) -> list[dict[str, Any]]:
         manifest_path = self._manifest_path(dataset_id)
         if not manifest_path.exists():
             return []
@@ -455,3 +553,7 @@ class DatasetStore:
                 if line:
                     records.append(json.loads(line))
         return records
+
+    def load_feature_records(self, dataset_id: str) -> list[dict[str, Any]]:
+        with interprocess_file_lock(self.raw_lock_path):
+            return self._load_feature_records_unlocked(dataset_id)

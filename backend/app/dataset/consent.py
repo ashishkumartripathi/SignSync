@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import re
-import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from .file_lock import append_fsync_line, ensure_not_symlink, interprocess_file_lock
 
 ALLOWED_PURPOSES = frozenset(
     {
@@ -18,7 +19,18 @@ ALLOWED_PURPOSES = frozenset(
     }
 )
 
-_SAFE_SLUG = re.compile(r"^[a-zA-Z0-9_.-]{1,64}$")
+_SAFE_SLUG = re.compile(r"\A[a-zA-Z0-9_.-]{1,64}\Z")
+_SAFE_ID = re.compile(r"\A[a-zA-Z0-9_-]{1,64}\Z")
+_WINDOWS_RESERVED_NAMES = frozenset(
+    {
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        *(f"COM{i}" for i in range(1, 10)),
+        *(f"LPT{i}" for i in range(1, 10)),
+    }
+)
 
 
 class ConsentError(ValueError):
@@ -42,7 +54,14 @@ def validate_consent_purpose(purpose: str) -> str:
 
 
 def validate_consent_version(version: str) -> str:
-    if not isinstance(version, str) or not _SAFE_SLUG.match(version):
+    if (
+        not isinstance(version, str)
+        or not _SAFE_SLUG.fullmatch(version)
+        or ".." in version
+        or version.startswith(".")
+        or version.endswith(".")
+        or version.split(".")[0].upper() in _WINDOWS_RESERVED_NAMES
+    ):
         raise ConsentError(
             "invalid_consent_version",
             "consent_version must match [a-zA-Z0-9_.-] (1..64 chars).",
@@ -51,15 +70,37 @@ def validate_consent_version(version: str) -> str:
     return version
 
 
+def validate_consent_identifier(value: str, field_name: str, *, allow_wildcard: bool = False) -> str:
+    if allow_wildcard and value == "*":
+        return value
+    if (
+        not isinstance(value, str)
+        or not _SAFE_ID.fullmatch(value)
+        or value.upper() in _WINDOWS_RESERVED_NAMES
+    ):
+        raise ConsentError(
+            "invalid_identifier",
+            f"'{field_name}' must match ASCII [a-zA-Z0-9_-] (1..64 chars).",
+            status_code=400,
+        )
+    return value
+
+
 class ConsentLedger:
     """Append-only local consent ledger tracking grants, purposes, versions & withdrawals."""
 
     def __init__(self, data_dir: Path) -> None:
         self.consent_dir = (Path(data_dir) / "consent").resolve()
         self.ledger_path = self.consent_dir / "consent_records.jsonl"
-        self._lock = threading.Lock()
+        self.lock_path = self.consent_dir / "consent.lock"
+
+    def lock(self):
+        """Acquire the cross-process consent ledger lock."""
+        return interprocess_file_lock(self.lock_path)
 
     def _load_events(self) -> list[dict[str, Any]]:
+        ensure_not_symlink(self.consent_dir)
+        ensure_not_symlink(self.ledger_path)
         if not self.ledger_path.exists():
             return []
         events: list[dict[str, Any]] = []
@@ -72,8 +113,7 @@ class ConsentLedger:
 
     def _append_event(self, event: dict[str, Any]) -> None:
         self.consent_dir.mkdir(parents=True, exist_ok=True)
-        with open(self.ledger_path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(event) + "\n")
+        append_fsync_line(self.ledger_path, json.dumps(event) + "\n")
 
     @staticmethod
     def _compute_status(
@@ -153,9 +193,15 @@ class ConsentLedger:
         dataset_id: str | None = None,
     ) -> dict[str, Any]:
         """Return current consent status, active purposes, and withdrawal metadata."""
-        with self._lock:
+        clean_subject = validate_consent_identifier(subject_id, "subject_id")
+        clean_dataset = (
+            validate_consent_identifier(dataset_id, "dataset_id", allow_wildcard=True)
+            if dataset_id is not None
+            else None
+        )
+        with self.lock():
             events = self._load_events()
-        info = self._compute_status(events, subject_id, dataset_id=dataset_id)
+        info = self._compute_status(events, clean_subject, dataset_id=clean_dataset)
         return {
             "subject_id": info["subject_id"],
             "status": info["status"],
@@ -169,6 +215,90 @@ class ConsentLedger:
             "event_count": info["event_count"],
         }
 
+    def grant_consent_unlocked(
+        self,
+        *,
+        subject_id: str,
+        purpose: str,
+        consent_version: str = "1.0",
+        dataset_id: str = "*",
+        consent_granted: bool = True,
+        allow_reconsent: bool = False,
+    ) -> dict[str, Any]:
+        """Must be called with ``self.lock()`` already held."""
+        if not consent_granted:
+            raise ConsentError(
+                "consent_required",
+                "Explicit user consent (consent_granted=true) is required.",
+                status_code=403,
+            )
+        clean_subject = validate_consent_identifier(subject_id, "subject_id")
+        clean_dataset = validate_consent_identifier(
+            dataset_id or "*", "dataset_id", allow_wildcard=True
+        )
+        clean_purpose = validate_consent_purpose(purpose)
+        clean_version = validate_consent_version(consent_version)
+
+        events = self._load_events()
+        now_state = self._compute_status(events, clean_subject, dataset_id=clean_dataset)
+        blocked = now_state["global_withdrawn"] or (
+            clean_purpose in now_state["withdrawn_purposes"]
+        )
+        if blocked and not allow_reconsent:
+            raise ConsentError(
+                "consent_withdrawn",
+                f"Consent for subject '{clean_subject}' was withdrawn; pass allow_reconsent=true for explicit re-consent.",
+                status_code=403,
+            )
+        event = {
+            "consent_id": f"cns_{uuid.uuid4().hex[:12]}",
+            "action": "grant",
+            "subject_id": clean_subject,
+            "dataset_id": clean_dataset,
+            "purpose": clean_purpose,
+            "consent_version": clean_version,
+            "reconsented": bool(allow_reconsent and blocked),
+            "recorded_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self._append_event(event)
+        return event
+
+    def check_can_grant_unlocked(
+        self,
+        *,
+        subject_id: str,
+        purpose: str,
+        consent_version: str = "1.0",
+        dataset_id: str = "*",
+        consent_granted: bool = True,
+        allow_reconsent: bool = False,
+    ) -> None:
+        """Validate that granting/capturing consent is permitted without appending yet."""
+        if not consent_granted:
+            raise ConsentError(
+                "consent_required",
+                "Explicit user consent (consent_granted=true) is required.",
+                status_code=403,
+            )
+        clean_subject = validate_consent_identifier(subject_id, "subject_id")
+        clean_dataset = validate_consent_identifier(
+            dataset_id or "*", "dataset_id", allow_wildcard=True
+        )
+        clean_purpose = validate_consent_purpose(purpose)
+        validate_consent_version(consent_version)
+
+        events = self._load_events()
+        now_state = self._compute_status(events, clean_subject, dataset_id=clean_dataset)
+        blocked = now_state["global_withdrawn"] or (
+            clean_purpose in now_state["withdrawn_purposes"]
+        )
+        if blocked and not allow_reconsent:
+            raise ConsentError(
+                "consent_withdrawn",
+                f"Consent for subject '{clean_subject}' was withdrawn; pass allow_reconsent=true for explicit re-consent.",
+                status_code=403,
+            )
+
     def grant_consent(
         self,
         *,
@@ -180,39 +310,15 @@ class ConsentLedger:
         allow_reconsent: bool = False,
     ) -> dict[str, Any]:
         """Record an explicit purpose-bound versioned consent grant."""
-        if not consent_granted:
-            raise ConsentError(
-                "consent_required",
-                "Explicit user consent (consent_granted=true) is required.",
-                status_code=403,
+        with self.lock():
+            return self.grant_consent_unlocked(
+                subject_id=subject_id,
+                purpose=purpose,
+                consent_version=consent_version,
+                dataset_id=dataset_id,
+                consent_granted=consent_granted,
+                allow_reconsent=allow_reconsent,
             )
-        clean_purpose = validate_consent_purpose(purpose)
-        clean_version = validate_consent_version(consent_version)
-
-        with self._lock:
-            events = self._load_events()
-            now_state = self._compute_status(events, subject_id, dataset_id=dataset_id)
-            blocked = now_state["global_withdrawn"] or (
-                clean_purpose in now_state["withdrawn_purposes"]
-            )
-            if blocked and not allow_reconsent:
-                raise ConsentError(
-                    "consent_withdrawn",
-                    f"Consent for subject '{subject_id}' was withdrawn; pass allow_reconsent=true for explicit re-consent.",
-                    status_code=403,
-                )
-            event = {
-                "consent_id": f"cns_{uuid.uuid4().hex[:12]}",
-                "action": "grant",
-                "subject_id": subject_id,
-                "dataset_id": dataset_id or "*",
-                "purpose": clean_purpose,
-                "consent_version": clean_version,
-                "reconsented": bool(allow_reconsent and blocked),
-                "recorded_at": datetime.now(timezone.utc).isoformat(),
-            }
-            self._append_event(event)
-            return event
 
     def verify_active_purpose(
         self,
@@ -222,21 +328,27 @@ class ConsentLedger:
         dataset_id: str | None = None,
     ) -> dict[str, Any]:
         """Confirm ``subject_id`` holds an active, non-withdrawn grant for exact ``purpose``."""
+        clean_subject = validate_consent_identifier(subject_id, "subject_id")
+        clean_dataset = (
+            validate_consent_identifier(dataset_id, "dataset_id", allow_wildcard=True)
+            if dataset_id is not None
+            else None
+        )
         clean_purpose = validate_consent_purpose(purpose)
-        with self._lock:
+        with self.lock():
             events = self._load_events()
-        info = self._compute_status(events, subject_id, dataset_id=dataset_id)
+        info = self._compute_status(events, clean_subject, dataset_id=clean_dataset)
         if info["global_withdrawn"] or clean_purpose in info["withdrawn_purposes"]:
             raise ConsentError(
                 "consent_withdrawn",
-                f"Consent for subject '{subject_id}' (purpose={clean_purpose!r}) was withdrawn; collection is blocked.",
+                f"Consent for subject '{clean_subject}' (purpose={clean_purpose!r}) was withdrawn; collection is blocked.",
                 status_code=403,
             )
         rec = info["active_purpose_records"].get(clean_purpose)
         if not rec:
             raise ConsentError(
                 "consent_purpose_not_granted",
-                f"Subject '{subject_id}' lacks active consent specifically for purpose '{clean_purpose}'.",
+                f"Subject '{clean_subject}' lacks active consent specifically for purpose '{clean_purpose}'.",
                 status_code=403,
             )
         return {
@@ -280,13 +392,19 @@ class ConsentLedger:
         reason: str = "participant_request",
     ) -> dict[str, Any]:
         """Record withdrawal blocking subsequent collection globally or for one purpose."""
+        clean_subject = validate_consent_identifier(subject_id, "subject_id")
+        clean_dataset = (
+            validate_consent_identifier(dataset_id, "dataset_id", allow_wildcard=True)
+            if dataset_id is not None
+            else "*"
+        )
         clean_purpose = validate_consent_purpose(purpose) if purpose else None
-        with self._lock:
+        with self.lock():
             event = {
                 "consent_id": f"wdr_{uuid.uuid4().hex[:12]}",
                 "action": "withdraw",
-                "subject_id": subject_id,
-                "dataset_id": dataset_id or "*",
+                "subject_id": clean_subject,
+                "dataset_id": clean_dataset or "*",
                 "purpose": clean_purpose,
                 "reason": str(reason)[:128],
                 "recorded_at": datetime.now(timezone.utc).isoformat(),

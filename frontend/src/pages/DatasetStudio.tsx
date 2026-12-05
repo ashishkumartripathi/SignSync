@@ -2,7 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Logo from '../components/Logo'
 import { ApiError, api } from '../lib/api'
-import type { DatasetSummary, GestureEntry, ModelRegistryManifest } from '../lib/types'
+import type {
+  AuditEventsResponse,
+  ConsentPurpose,
+  ConsentStatusResponse,
+  DatasetSummary,
+  GestureEntry,
+  ModelRegistryManifest,
+  RetentionPurgeResponse,
+} from '../lib/types'
 
 export default function DatasetStudio() {
   const [consentGranted, setConsentGranted] = useState(false)
@@ -11,6 +19,7 @@ export default function DatasetStudio() {
   const [label, setLabel] = useState('open_palm')
   const [subjectId, setSubjectId] = useState('user_1')
   const [sessionId, setSessionId] = useState('session_1')
+  const [consentPurpose, setConsentPurpose] = useState<ConsentPurpose>('landmark_training')
 
   const [gestures, setGestures] = useState<GestureEntry[]>([])
   const [datasets, setDatasets] = useState<DatasetSummary[]>([])
@@ -20,6 +29,12 @@ export default function DatasetStudio() {
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
   const [trainingReport, setTrainingReport] = useState<Record<string, unknown> | null>(null)
   const [isTraining, setIsTraining] = useState(false)
+  const [consentStatus, setConsentStatus] = useState<ConsentStatusResponse | null>(null)
+  const [retentionReport, setRetentionReport] = useState<RetentionPurgeResponse | null>(null)
+  const [auditReport, setAuditReport] = useState<AuditEventsResponse | null>(null)
+  const [pendingAction, setPendingAction] = useState<'withdraw' | 'purge_live' | null>(null)
+  const [pendingDeleteSampleId, setPendingDeleteSampleId] = useState<string | null>(null)
+  const [privacyBusy, setPrivacyBusy] = useState(false)
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -88,6 +103,7 @@ export default function DatasetStudio() {
           subject_id: subjectId,
           session_id: sessionId,
           consent_granted: consentGranted,
+          consent_purpose: consentPurpose,
           image_base64: b64,
         },
         { operatorToken: operatorToken || undefined },
@@ -151,6 +167,124 @@ export default function DatasetStudio() {
       })
     } finally {
       setIsTraining(false)
+    }
+  }
+
+  const handleInspectConsent = async () => {
+    setPrivacyBusy(true)
+    setFeedback(null)
+    try {
+      const status = await api.getConsentStatus(subjectId, datasetId || undefined, {
+        operatorToken: operatorToken || undefined,
+      })
+      setConsentStatus(status)
+    } catch (err) {
+      setFeedback({
+        kind: 'err',
+        text: err instanceof ApiError ? err.message : 'Failed to inspect subject consent.',
+      })
+    } finally {
+      setPrivacyBusy(false)
+    }
+  }
+
+  const handleWithdrawAndDelete = async () => {
+    setPrivacyBusy(true)
+    setFeedback(null)
+    try {
+      const res = await api.withdrawConsent(
+        {
+          subject_id: subjectId,
+          dataset_id: datasetId || undefined,
+          delete_existing_data: true,
+          reason: 'operator_panel_request',
+        },
+        { operatorToken: operatorToken || undefined },
+      )
+      setPendingAction(null)
+      const deletedCount = res.deletion?.deleted_samples ?? 0
+      setFeedback({
+        kind: 'ok',
+        text: `Consent withdrawn for '${subjectId}' (${deletedCount} sample(s) deleted; retrain models to remove derived weights).`,
+      })
+      await Promise.all([refreshAll(), handleInspectConsent()])
+    } catch (err) {
+      setFeedback({
+        kind: 'err',
+        text: err instanceof ApiError ? err.message : 'Consent withdrawal failed.',
+      })
+    } finally {
+      setPrivacyBusy(false)
+    }
+  }
+
+  const handleRetentionPurge = async (dryRun: boolean) => {
+    setPrivacyBusy(true)
+    setFeedback(null)
+    try {
+      const res = await api.purgeRetention(
+        { dataset_id: datasetId || undefined, dry_run: dryRun },
+        { operatorToken: operatorToken || undefined },
+      )
+      setRetentionReport(res)
+      if (!dryRun) {
+        setPendingAction(null)
+      }
+      setFeedback({
+        kind: 'ok',
+        text: dryRun
+          ? `Dry run: ${res.expired_samples} expired sample(s) found (${res.malformed_timestamp_count} malformed timestamp(s)).`
+          : `Purged ${res.deleted_samples} expired sample(s) and ${res.deleted_images} image(s).`,
+      })
+      if (!dryRun) {
+        await refreshAll()
+      }
+    } catch (err) {
+      setFeedback({
+        kind: 'err',
+        text: err instanceof ApiError ? err.message : 'Retention check failed.',
+      })
+    } finally {
+      setPrivacyBusy(false)
+    }
+  }
+
+  const handleDeleteSample = async (sampleId: string) => {
+    setPrivacyBusy(true)
+    setFeedback(null)
+    try {
+      const res = await api.deleteSample(datasetId, sampleId, {
+        operatorToken: operatorToken || undefined,
+      })
+      setPendingDeleteSampleId(null)
+      setFeedback({
+        kind: 'ok',
+        text: `Deleted sample ${res.deleted.sample_id} (${res.deleted.deleted_samples} row removed).`,
+      })
+      await refreshAll()
+    } catch (err) {
+      setFeedback({
+        kind: 'err',
+        text: err instanceof ApiError ? err.message : 'Sample deletion failed.',
+      })
+    } finally {
+      setPrivacyBusy(false)
+    }
+  }
+
+  const handleLoadAudit = async () => {
+    setPrivacyBusy(true)
+    setFeedback(null)
+    try {
+      const res = await api.getAuditEvents(20, { operatorToken: operatorToken || undefined })
+      setAuditReport(res)
+    } catch (err) {
+      setFeedback({
+        kind: 'err',
+        text: err instanceof ApiError ? err.message : 'Failed to load audit log.',
+      })
+    } finally {
+      setPrivacyBusy(false)
     }
   }
 
@@ -282,6 +416,18 @@ export default function DatasetStudio() {
                   onChange={(e) => setSessionId(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-line bg-surface-inset px-3 py-2 font-mono text-xs text-ivory focus:border-accent focus:outline-none"
                 />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="label-mono">Consent Purpose</label>
+                <select
+                  value={consentPurpose}
+                  onChange={(e) => setConsentPurpose(e.target.value as ConsentPurpose)}
+                  className="mt-1 w-full rounded-lg border border-line bg-surface-inset px-3 py-2 font-mono text-xs text-ivory focus:border-accent focus:outline-none"
+                >
+                  <option value="landmark_training">landmark_training</option>
+                  <option value="gesture_evaluation">gesture_evaluation</option>
+                  <option value="temporal_training">temporal_training</option>
+                </select>
               </div>
             </div>
 
@@ -441,6 +587,241 @@ export default function DatasetStudio() {
             </div>
           </section>
         </div>
+
+        <section className="rounded-xl2 border border-line bg-surface p-6 shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="eyebrow text-accent">Operator Privacy Governance</span>
+              <h2 className="mt-1 font-display text-xl text-ivory">
+                4. Consent Withdrawal, Retention & Audit Chain
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={!captureEnabled || privacyBusy}
+                onClick={handleInspectConsent}
+                className="btn-quiet !text-xs disabled:opacity-40"
+              >
+                Inspect consent
+              </button>
+              <button
+                type="button"
+                disabled={!captureEnabled || privacyBusy}
+                onClick={() => setPendingAction('withdraw')}
+                className="btn-quiet !border-status-danger/40 !text-xs !text-status-danger disabled:opacity-40"
+              >
+                Withdraw & delete subject
+              </button>
+              <button
+                type="button"
+                disabled={!captureEnabled || privacyBusy}
+                onClick={() => void handleRetentionPurge(true)}
+                className="btn-quiet !text-xs disabled:opacity-40"
+              >
+                Dry-run retention check
+              </button>
+              <button
+                type="button"
+                disabled={!captureEnabled || privacyBusy}
+                onClick={() => setPendingAction('purge_live')}
+                className="btn-quiet !border-status-warn/40 !text-xs !text-status-warn disabled:opacity-40"
+              >
+                Purge expired (live)
+              </button>
+              <button
+                type="button"
+                disabled={!captureEnabled || privacyBusy}
+                onClick={handleLoadAudit}
+                className="btn-quiet !text-xs disabled:opacity-40"
+              >
+                Verify & inspect audit log
+              </button>
+            </div>
+          </div>
+
+          {pendingAction === 'withdraw' && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-status-danger/50 bg-status-danger-soft px-4 py-3 text-xs text-status-danger">
+              <span>
+                Confirm irreversible withdrawal and deletion of all raw PNGs and manifest rows for
+                subject <code>{subjectId}</code> in <code>{datasetId || '*'}</code>? Previously
+                trained models still require retraining.
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={privacyBusy}
+                  onClick={handleWithdrawAndDelete}
+                  className="btn-primary !bg-status-danger !px-3 !py-1.5 !text-xs"
+                >
+                  Confirm withdrawal & delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingAction(null)}
+                  className="btn-quiet !px-3 !py-1.5 !text-xs"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {pendingAction === 'purge_live' && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-status-warn/50 bg-status-warn-soft px-4 py-3 text-xs text-status-warn">
+              <span>
+                Confirm permanent deletion of all samples exceeding the configured retention window in{' '}
+                <code>{datasetId || 'all datasets'}</code>?
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={privacyBusy}
+                  onClick={() => void handleRetentionPurge(false)}
+                  className="btn-primary !px-3 !py-1.5 !text-xs"
+                >
+                  Confirm live purge
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingAction(null)}
+                  className="btn-quiet !px-3 !py-1.5 !text-xs"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            <div className="rounded-xl border border-line bg-surface-inset p-4 text-xs">
+              <div className="label-mono">Subject Consent State ({subjectId})</div>
+              {consentStatus ? (
+                <dl className="mt-2 space-y-1 font-mono text-[11px] text-ivory-soft">
+                  <div>
+                    Status:{' '}
+                    <span className={consentStatus.withdrawn ? 'text-status-danger' : 'text-status-ok'}>
+                      {consentStatus.status}
+                    </span>
+                  </div>
+                  <div>Active purposes: {consentStatus.active_purposes.join(', ') || 'none'}</div>
+                  <div>
+                    Withdrawn purposes: {consentStatus.withdrawn_purposes.join(', ') || 'none'}
+                  </div>
+                  <div>Events recorded: {consentStatus.event_count}</div>
+                </dl>
+              ) : (
+                <p className="mt-2 text-ivory-muted">Select Inspect consent to verify ledger state.</p>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-line bg-surface-inset p-4 text-xs">
+              <div className="label-mono">Retention Window Report</div>
+              {retentionReport ? (
+                <dl className="mt-2 space-y-1 font-mono text-[11px] text-ivory-soft">
+                  <div>
+                    Mode: {retentionReport.dry_run ? 'dry_run' : 'live_purge'} (
+                    {retentionReport.retention_days}d)
+                  </div>
+                  <div>Expired matched: {retentionReport.expired_samples}</div>
+                  <div>Deleted samples: {retentionReport.deleted_samples}</div>
+                  <div>
+                    Malformed timestamps:{' '}
+                    <span
+                      className={
+                        retentionReport.malformed_timestamp_count > 0
+                          ? 'text-status-warn'
+                          : 'text-ivory-soft'
+                      }
+                    >
+                      {retentionReport.malformed_timestamp_count}
+                    </span>
+                  </div>
+                </dl>
+              ) : (
+                <p className="mt-2 text-ivory-muted">
+                  Run dry-run retention check to inspect expired or malformed timestamps.
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-line bg-surface-inset p-4 text-xs">
+              <div className="label-mono">Audit Chain Verification</div>
+              {auditReport ? (
+                <dl className="mt-2 space-y-1 font-mono text-[11px] text-ivory-soft">
+                  <div>
+                    Hash chain:{' '}
+                    <span className={auditReport.chainIntact ? 'text-status-ok' : 'text-status-danger'}>
+                      {auditReport.chainIntact ? 'Intact' : 'Corrupt / Tampered'}
+                    </span>
+                  </div>
+                  <div>
+                    HMAC auth ({auditReport.hmacMode}):{' '}
+                    {auditReport.hmacVerified === null
+                      ? 'unkeyed'
+                      : auditReport.hmacVerified
+                        ? 'verified'
+                        : 'FAILED'}
+                  </div>
+                  <div>Total verified events: {auditReport.totalEvents}</div>
+                  {auditReport.integrityError && (
+                    <div className="text-status-danger">Error: {auditReport.integrityError}</div>
+                  )}
+                </dl>
+              ) : (
+                <p className="mt-2 text-ivory-muted">
+                  Select Verify &amp; inspect audit log to verify hash/HMAC integrity.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {currentDataset && currentDataset.recent_samples.length > 0 && (
+            <div className="mt-4 rounded-xl border border-line bg-surface-inset p-4">
+              <div className="label-mono mb-2">Recent Samples in {currentDataset.dataset_id}</div>
+              <div className="space-y-1.5">
+                {currentDataset.recent_samples.map((s) => (
+                  <div
+                    key={s.sample_id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line/60 bg-canvas px-3 py-2 font-mono text-[11px]"
+                  >
+                    <span className="text-ivory-soft">
+                      {s.sample_id} · {s.label} · {s.subject_id}
+                    </span>
+                    {pendingDeleteSampleId === s.sample_id ? (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={privacyBusy}
+                          onClick={() => void handleDeleteSample(s.sample_id)}
+                          className="text-status-danger underline"
+                        >
+                          Confirm delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDeleteSampleId(null)}
+                          className="text-ivory-muted"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!captureEnabled || privacyBusy}
+                        onClick={() => setPendingDeleteSampleId(s.sample_id)}
+                        className="text-ivory-muted hover:text-status-danger disabled:opacity-40"
+                      >
+                        Delete sample
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
       </main>
     </div>
   )
