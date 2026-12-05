@@ -28,9 +28,10 @@ af1d7a8  docs: record measured latency and the legacy comparison
 ```
 
 `1d0f72e` is an original root commit; it has no parent in this repository and no
-relationship to any other history. The earlier target repository
-(`ashishkumartripathi/SIGN`) contains an unrelated baseline that this work does not
-derive from and does not merge. No history was rewritten to produce this branch.
+relationship to any other history. No history was rewritten to produce this branch.
+This repository is self-contained: it configures no remote other than its own, and
+nothing in the build, scripts, or runtime configuration depends on a second
+repository.
 
 ## 3. Corrections to the carried-over issue list
 

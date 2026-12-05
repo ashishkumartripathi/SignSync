@@ -37,7 +37,11 @@ if (-not $SkipInstall) {
 
 $dist = Join-Path $root 'backend\frontend_dist\index.html'
 $frontend = Join-Path $root 'frontend'
-if ($Rebuild -or -not (Test-Path $dist)) {
+# The UI belongs to the canonical frontend branch. On a branch without it, start
+# the API instead of failing on a missing package.json.
+$hasFrontend = Test-Path (Join-Path $frontend 'package.json')
+
+if ($hasFrontend -and ($Rebuild -or -not (Test-Path $dist))) {
     if (-not (Test-Path (Join-Path $frontend 'node_modules'))) {
         Write-Step 'Installing frontend dependencies'
         Push-Location $frontend; npm install --no-audit --no-fund; Pop-Location
@@ -45,6 +49,8 @@ if ($Rebuild -or -not (Test-Path $dist)) {
     Write-Step 'Building frontend'
     Push-Location $frontend; npm run build; Pop-Location
     if (-not (Test-Path $dist)) { throw 'frontend build did not produce backend/frontend_dist/index.html' }
+} elseif (-not $hasFrontend) {
+    Write-Step 'No frontend in this branch; starting the API only (UI is owned by the canonical frontend branch)'
 } else {
     Write-Step 'Using existing frontend build (pass -Rebuild to refresh)'
 }
