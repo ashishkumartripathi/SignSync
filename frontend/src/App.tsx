@@ -1,39 +1,46 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
-import LandingPage from './landing/LandingPage'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Footer, Masthead } from './ui/Shell'
 
-// The recognition application is a separate route chunk: a visitor who only reads
-// the landing page never downloads the camera/transcript code.
-const RecognitionApp = lazy(() => import('./app/RecognitionApp'))
-const DatasetStudio = lazy(() => import('./pages/DatasetStudio'))
+const Landing = lazy(() => import('./site/Landing'))
+const Recognize = lazy(() => import('./site/Recognize'))
+const Reference = lazy(() => import('./site/Reference'))
+const Method = lazy(() => import('./site/Method'))
+const Engine = lazy(() => import('./site/Engine'))
+const Lab = lazy(() => import('./site/Lab'))
 
 function ScrollToTop() {
-  const { pathname, hash } = useLocation()
+  const { pathname } = useLocation()
   useEffect(() => {
-    if (hash) {
-      const el = document.querySelector(hash)
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        return
-      }
-    }
     window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [pathname, hash])
+  }, [pathname])
   return null
 }
 
-function NotFound() {
+function Pending({ label }: { label: string }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
-      <span className="eyebrow">404</span>
-      <h1 className="text-display-md">This page does not exist.</h1>
-      <p className="max-w-[38ch] text-sm text-ink-muted">
-        The address may be mistyped, or the page may have moved.
-      </p>
-      <a href="/" className="btn-primary mt-2">
-        Back to SignSync
-      </a>
+    <div className="page band" role="status">
+      <span className="label">{label}</span>
     </div>
+  )
+}
+
+function Missing() {
+  return (
+    <main id="main">
+      <div className="page band">
+        <span className="label">404</span>
+        <h1 className="display-md" style={{ marginTop: 12 }}>
+          This page is not in the register.
+        </h1>
+        <p className="body-sm muted" style={{ marginTop: 12, maxWidth: '42ch' }}>
+          The address may be mistyped, or the page may have moved.
+        </p>
+        <Link className="btn btn-primary" to="/" style={{ marginTop: 24 }}>
+          Back to SignSync
+        </Link>
+      </div>
+    </main>
   )
 }
 
@@ -41,48 +48,25 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-forest-600 focus:px-4 focus:py-2 focus:text-sm focus:text-paper-card"
-      >
+      <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route
-          path="/app"
-          element={
-            <Suspense
-              fallback={
-                <div className="flex min-h-screen items-center justify-center">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-faint">
-                    Loading application…
-                  </span>
-                </div>
-              }
-            >
-              <RecognitionApp />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/dataset"
-          element={
-            <Suspense
-              fallback={
-                <div className="flex min-h-screen items-center justify-center">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-faint">
-                    Loading dataset studio…
-                  </span>
-                </div>
-              }
-            >
-              <DatasetStudio />
-            </Suspense>
-          }
-        />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <Masthead />
+      <Suspense fallback={<Pending label="Loading" />}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/recognise" element={<Recognize />} />
+          <Route path="/reference" element={<Reference />} />
+          <Route path="/method" element={<Method />} />
+          <Route path="/engine" element={<Engine />} />
+          <Route path="/lab" element={<Lab />} />
+          {/* Previous information architecture: keep old links working. */}
+          <Route path="/app" element={<Navigate to="/recognise" replace />} />
+          <Route path="/dataset" element={<Navigate to="/lab" replace />} />
+          <Route path="*" element={<Missing />} />
+        </Routes>
+      </Suspense>
+      <Footer />
     </>
   )
 }
